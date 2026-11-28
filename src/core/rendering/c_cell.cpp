@@ -20,7 +20,7 @@ static void cheakInput(int r, int g, int b, int a){
         throw invalid_argument{"colors must be none negative"};
     }
 }
-static std::array<uint8_t, 4> m_getColor(const uint32_t color) {
+static std::array<uint8_t, 4> m_getColor(const uint32_t color) { // NOTE: this is slow.
     std::array<uint8_t, 4> arr;
     for (int i = 0; i < arr.size(); i++){
         arr[i] = (color >> (i*8)) & 0xff;

@@ -76,7 +76,7 @@ namespace drivers {
             }
             m_buffer.clear();
             if (!(m_last_cords[0] + 1 == x && m_last_cords[1] == y)){
-                m_file << "\x1b[" << y << ";" << x << "H";
+                m_file << "\x1b[" << y  + 1<< ";" << x + 1 << "H"; // convert to terminals 1 indexed coordinates space.
             } 
             if (cell_style_equal(cell, m_last_cell)){
                 m_file << cell.get_ch();
