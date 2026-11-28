@@ -102,6 +102,9 @@ void Screen::flip(c_surfaces& surfs){
         if (m_screen[i] != m_lastScreen[i]){
             if (m_screen[i].get_flags() & core::flags::PLACEHOLDER){ // Don't render anything if it's a place holder cell. Please find a better way to do this very soon.
                 int last = i - 1; 
+                if (last < 0){ // Make sure that last is not negative.
+                    continue;
+                }
                 int ly = last / m_size[0];
                 int lx = last % m_size[0]; 
                 std::array<uint8_t, 4> bg = m_screen[i].get_bg();
