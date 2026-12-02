@@ -1,6 +1,5 @@
 #include <array>
 #include <fstream>
-#include <sstream>
 #include <string>
 #include <term.h>
 #include <unistd.h>
@@ -17,7 +16,7 @@ using namespace std;
 
 class Scroll{
     Surface surf;
-    std::deque<std::string> logs;
+    std::deque<std::array<std::string, 3>> logs;
 public:
     Scroll(Surface s): surf(std::move(s)){
         surf.fill_bg(0, 0, 0, 100);
@@ -26,32 +25,26 @@ public:
     }
     void update(){ // TODO This needs to be way more efficient
         int y = 0;
-        for (std::string& line : logs){
-            for (int x = 0; x < surf.get_size()[0]; x++){
-                char ch  = ' ';
-                if (x < line.size()){
-                    ch = line[x];
-                } 
-                surf[y * surf.get_size()[0] + x].set_ch(string(1, ch));
+        for (std::array<std::string, 3>& line : logs){
+            std::string_view header = "EVENT: ";
+            surf.drawRect({0, static_cast<size_t>(y)}, {header.size(), static_cast<size_t>(y) + 1}, header);
+
+            int size = (surf.get_size()[0] - header.size()) / 3;
+
+            for (int i = 0; i < line.size(); i ++){
+                size_t start = header.size() + i * size;
+                size_t end = start + (header.size() + (i  + 1) * size);
+                surf.drawRect({start, static_cast<size_t>(y)}, {end, static_cast<size_t>(y) + 1}, line[i]);
             }
             y += 1;
         }
     }
     bool events(Event e){
-        stringstream ss; // TODO make this more efficient
-        ss << "EVENT: Key: ";
-        ss << to_string(e.key);
-        for (int i = 0; i <= 15 - to_string(e.key).size(); i ++){
-            ss << " ";
-        }
-        ss << "Mod: ";
-        ss << to_string(static_cast<uint8_t>(e.modifer));
-        for (int i = 0; i <= 15 - to_string(static_cast<uint8_t>(e.modifer)).size(); i ++){
-            ss << " ";
-        }
-        ss << "Text: '";
-        ss << e.text << "'";
-        logs.push_back(ss.str());
+        std::array<std::string, 3> line;
+        line[0] = "Key: " + to_string(e.key);
+        line[1] = "Mod: " + to_string(static_cast<uint8_t>(e.modifer));
+        line[2] = "Text: '" + e.text  +  "'";
+        logs.push_back(line);
         if (logs.size() > surf.get_size()[1]){
             logs.pop_front();
         }
