@@ -2,7 +2,7 @@
 #include <gtest/gtest.h>
 #include <vector>
 #include "../../src/drivers/d_default_input.h"
-#include "core/tui.h"
+#include "core/core.h"
 
 
 using namespace d_default_input_internals;

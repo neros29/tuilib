@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 #include <variant>
-#include "../tui.h"
+#include "../core.h"
 #include "../utils/logging.h"
 
 using namespace std;

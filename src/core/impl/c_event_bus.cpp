@@ -1,15 +1,15 @@
-#include "tui.h"
-#include "drivers.h"
+#include "../core.h"
+#include "../../drivers/drivers.h"
 #include <vector>
 
 using namespace std;
 using namespace core;
 
-c_eventBus::c_eventBus(drivers::d_input* driver, c_surfaces& surfs): m_inputDriver(driver), m_surfs(surfs){}
-c_eventBus::~c_eventBus(){}
+c_event_bus::c_event_bus(drivers::d_input* driver, c_surfaces& surfs): m_inputDriver(driver), m_surfs(surfs){}
+c_event_bus::~c_event_bus(){}
 
 
-void c_eventBus::tick(int timeout_ms){
+void c_event_bus::tick(int timeout_ms){
     std::vector<Event> events = m_inputDriver->d_getEvents(timeout_ms);
     for (Event e: events){
         for (c_surface& surf : m_surfs){

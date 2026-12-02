@@ -17,15 +17,15 @@ find_package(pybind11 CONFIG REQUIRED)
 
 # Core engine sources
 set(TUI_CORE_SOURCES
-    src/core/rendering/Screen.cpp
-    src/core/rendering/c_surface.cpp
-    src/core/rendering/c_cell.cpp
+    src/core/impl/c_render.cpp
+    src/core/impl/c_surface.cpp
+    src/core/impl/c_cell.cpp
     src/core/impl/c_surfaces.cpp
-    src/core/utils/InputString.cpp
-    src/core/c_eventBus.cpp
-    src/drivers/d_default_input.cpp
-    src/api/api.cpp
-    src/api/surface.cpp
+    src/core/impl/c_event_bus.cpp
+    src/core/utils/utils.cpp
+    src/drivers/impl/d_default_input.cpp
+    src/impl/tuilib.cpp
+    src/impl/surface.cpp
 )
 
 # IMPORTANT: You must add the library BEFORE you can set properties on it

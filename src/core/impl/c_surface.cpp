@@ -2,7 +2,7 @@
 #include <string>
 #include <vector>
 #include <sys/ioctl.h>
-#include "../tui.h"
+#include "../core.h"
 #include <cassert>
 
 using namespace std;

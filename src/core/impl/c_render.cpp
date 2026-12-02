@@ -8,43 +8,25 @@
 #include <sys/ioctl.h>
 #include <math.h>
 
-#include "../tui.h"
+#include "../core.h"
 #include "../utils/logging.h"
-#include "../drivers.h"
+#include "../../drivers/drivers.h"
 
 using namespace std;
 using namespace core;
 
-static array<u_int8_t, 4> blendColors(const std::array<u_int8_t, 4>& src, const std::array<u_int8_t, 4>& dst) {
-    if (src[3] == 0) return dst;
-    if (src[3] == 255) return src;
-
-    array<uint8_t, 4> result;
-    //integer promotion
-    uint32_t inv_alpha_src = 256 - src[3];
-    uint32_t alpha_src = src[3];
-    // Integer lerp.
-    for (int i = 0; i < 3; i ++){
-        result[i] = static_cast<uint8_t>((src[i] * alpha_src + dst[i] * inv_alpha_src) >> 8);
-    }
-    // accumulate alpha
-    result[3] = static_cast<uint8_t>(((alpha_src << 8) + (dst[3] * inv_alpha_src)) >> 8);
-    return result;
-}
-
-
-array<size_t, 2> Screen::getSize(){
+array<size_t, 2> c_render::getSize(){
     return m_size;
 }
 
-void Screen::m_initScreen(){
+void c_render::m_initScreen(){
     c_cell cell;
     cell.set_ch(m_defaultCh);
     m_screen.assign(m_size[0] * m_size[1], cell);
     m_lastScreen.assign(m_size[0] * m_size[1], cell);
 }
 
-void Screen::m_render(c_surfaces& surfs){
+void c_render::m_render(c_surfaces& surfs){
     array<size_t, 2> new_size = m_driver->d_getWinSize();
     if (new_size != m_size){
         m_size = new_size;
@@ -71,13 +53,13 @@ void Screen::m_render(c_surfaces& surfs){
                             newCell.set_style(currentCell.get_style());
                             newCell.set_flags(currentCell.get_flags());
 
-                            fg = blendColors(newCell.get_fg(), currentCell.get_fg());
+                            fg = core_utils::c_blend_colors(newCell.get_fg(), currentCell.get_fg());
                             newCell.set_fg(fg[0], fg[1], fg[2], fg[3]);
                         } 
-                        bg = blendColors(newCell.get_bg(), currentCell.get_bg());
+                        bg = core_utils::c_blend_colors(newCell.get_bg(), currentCell.get_bg());
                         newCell.set_bg(bg[0], bg[1], bg[2], bg[3]);
 
-                        fg = blendColors(newCell.get_fg(), currentCell.get_bg());
+                        fg = core_utils::c_blend_colors(newCell.get_fg(), currentCell.get_bg());
                         newCell.set_fg(fg[0], fg[1], fg[2], fg[3]);
 
                         if (bg[3] >= 255){
@@ -91,7 +73,7 @@ void Screen::m_render(c_surfaces& surfs){
 }
 
 
-void Screen::flip(c_surfaces& surfs){
+void c_render::flip(c_surfaces& surfs){
     m_render(surfs);
     m_driver->d_startFrame();
     c_cell empty_cell;
@@ -122,7 +104,7 @@ void Screen::flip(c_surfaces& surfs){
     m_lastScreen.swap(m_screen);
     m_driver->d_endFrame();
 }
-Screen::Screen(drivers::d_screen* driver): m_driver(driver){
+c_render::c_render(drivers::d_render* driver): m_driver(driver){
     logger::info("[Screen] Starting up");
     m_size = m_driver->d_getWinSize();
     m_initScreen();

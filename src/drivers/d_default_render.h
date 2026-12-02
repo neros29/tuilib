@@ -1,8 +1,8 @@
-#include "../core/drivers.h"
+#include "drivers.h"
 #include <fstream>
 
 namespace drivers {
-    class d_defualt_screen : public drivers::d_screen{
+    class d_default_render : public drivers::d_render{
         std::ofstream m_file;
         std::array<size_t, 2> m_size;
         core::c_cell m_last_cell;
@@ -64,10 +64,10 @@ namespace drivers {
             }
         }
     public:
-        d_defualt_screen(){
+        d_default_render(){
             m_file.open("/dev/tty");
         };
-        ~d_defualt_screen() override {
+        ~d_default_render() override {
             m_file.close();
         };
         void d_draw(int x, int y, const core::c_cell& cell) override {

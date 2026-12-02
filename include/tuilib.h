@@ -1,10 +1,11 @@
 #pragma once
-#include "../src/core/tui.h"
+#include "../src/core/core.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <chrono>
 #include <functional>
+#include "tuilib_types.h"
 
 class Cell{
     core::c_surface& m_surf;
@@ -103,21 +104,21 @@ public:
     void drawRect(std::array<size_t, 2> top_l, std::array<size_t, 2> bottom_r, std::string_view str, std::array<int, 3> fg = {-1, -1, -1}, std::array<int, 3> bg = {-1, -1, -1}, int s = -1);
 };
 
-class Tui{
+class TuiLib{
 private:
-    drivers::d_screen* m_screenDriver;
+    drivers::d_render* m_renderDriver;
     drivers::d_input* m_inputDriver;
     core::c_surfaces m_surfaces;
     bool m_isSurfaceSorted;
     void m_sortSurfaces();
 
     int m_index = 0;
-    core::Screen m_screen;
-    core::c_eventBus m_evetBus;
+    core::c_render m_screen;
+    core::c_event_bus m_evetBus;
 public:
     int skipedFrames = 0;
-    Tui();
-    ~Tui();
+    TuiLib();
+    ~TuiLib();
     class Clock {
     private:
         using clock = std::chrono::high_resolution_clock;

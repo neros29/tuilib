@@ -7,9 +7,8 @@
 #include <utility>
 #include <vector>
 #include <deque>
-#include "../src/core/tui.h"
-#include "../src/core/utils/logging.h"
 #include <chrono>
+#include "../src/core/utils/logging.h"
 #include "../include/tuilib.h"
 
 using namespace std;
@@ -177,7 +176,7 @@ public:
 
 
 class Main{
-    Tui tui;
+    TuiLib tui;
     Surface event;
     bool running {true};
     double fps {144.0};
@@ -283,7 +282,7 @@ public:
     }
     void run(){
         double alpha = 0.05;
-        Tui::Clock clock(fps, alpha);
+        TuiLib::Clock clock(fps, alpha);
         auto start = chrono::high_resolution_clock::now(); 
         unsigned long frame_count {0};
         double cpf = 0.0;

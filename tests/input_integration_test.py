@@ -15,7 +15,7 @@ class Main:
         self.surf.register_func(self.events)
         self.index = 0
         self.running = True
-        self.wait = 0.5
+        self.wait = 0.3
         self.new = True
 
     @pytui.register_func_wrapper

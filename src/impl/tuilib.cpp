@@ -1,13 +1,13 @@
 #include "../../include/tuilib.h"
 #include "../core/utils/logging.h"
 #include "../drivers/d_default_input.h"
-#include "../drivers/d_defualt_screen.h"
+#include "../drivers/d_default_render.h"
 #include <thread>
 #include <cstddef>
 
 using namespace std;
 using namespace core;
-Surface Tui::addSurface(array<size_t, 2> size,  array<int, 2> offset, string ch, int z){
+Surface TuiLib::addSurface(array<size_t, 2> size,  array<int, 2> offset, string ch, int z){
     
     if (z == -1){
         z = m_index;
@@ -16,18 +16,18 @@ Surface Tui::addSurface(array<size_t, 2> size,  array<int, 2> offset, string ch,
     m_index ++;
     return Surface(surf);
 }
-Tui::Tui():m_screen(m_screenDriver), m_evetBus(m_inputDriver, m_surfaces), m_screenDriver(new drivers::d_defualt_screen), m_inputDriver(new drivers::d_default_input){
+TuiLib::TuiLib():m_screen(m_renderDriver), m_evetBus(m_inputDriver, m_surfaces), m_renderDriver(new drivers::d_default_render), m_inputDriver(new drivers::d_default_input){
     logger::info("[API] Starting up");
 }
-Tui::~Tui(){
-    delete m_screenDriver;
+TuiLib::~TuiLib(){
+    delete m_renderDriver;
     delete m_inputDriver;
 }
 
-void Tui::cleanup(){
+void TuiLib::cleanup(){
     m_inputDriver->d_clean();
 }
-void Tui::update(int waitinput_ms){
+void TuiLib::update(int waitinput_ms){
     static bool isDirty;
     m_surfaces.sort();
     // isDirty = true;
@@ -45,14 +45,14 @@ void Tui::update(int waitinput_ms){
     m_evetBus.tick(waitinput_ms);
 }
 
-array<size_t, 2> Tui::getScreenSize(){
+array<size_t, 2> TuiLib::getScreenSize(){
     return m_screen.getSize();
 }
 
-int Tui::charactersRendered(){
+int TuiLib::charactersRendered(){
     return m_screen.charactersRenderd;
 }
-void Tui::Clock::tick() {
+void TuiLib::Clock::tick() {
         auto now = clock::now();
         duration delta = now - last_frame_time;
         if (delta < target_delta) {
@@ -71,7 +71,7 @@ void Tui::Clock::tick() {
             smoothed_fps = (alpha * current_fps) + ((1.0 - alpha) * smoothed_fps);
         }
 }
-double Tui::Clock::get_fps() const {
+double TuiLib::Clock::get_fps() const {
     return smoothed_fps;
 }
-Tui::Clock::Clock(double target_fps, double smoothing_alpha) : last_frame_time(clock::now()), target_delta(1 / target_fps), alpha(smoothing_alpha){}
+TuiLib::Clock::Clock(double target_fps, double smoothing_alpha) : last_frame_time(clock::now()), target_delta(1 / target_fps), alpha(smoothing_alpha){}

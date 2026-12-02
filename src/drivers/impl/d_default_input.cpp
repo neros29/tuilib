@@ -1,5 +1,6 @@
-#include "d_default_input.h"
-#include "../core/utils/logging.h"
+#include "../d_default_input.h"
+#include "../../core/utils/logging.h"
+#include "core/core.h"
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -22,7 +23,7 @@ using namespace core;
 
 enum class KEY_TYPES: uint8_t{
 #define TYPE(name, value) name = value,
-#include "../../data/key_types.def"
+#include "../../../data/key_types.def"
 #undef TYPE
 };
 
@@ -244,7 +245,7 @@ size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& da
 }
 size_t d_default_input_internals::utf8(string_view m_buff, State& state, Data& data, Context& cont, size_t index){ // TODO make this function work better. Specifically zwj, as well as end of string cases.
     char first_byte = m_buff[index];
-    int codepoint_len = InputString::get_byte_len(first_byte);
+    int codepoint_len = core_utils::c_utf8_byte_len(first_byte);
     if (codepoint_len > 4){
         dump_debug(m_buff, state, data, index, "Too long Unicode code point found.", "utf8");
         logger::warn("Too long Unicode code point found.");
@@ -421,7 +422,7 @@ void d_default_input::m_fillDb(){
             logger::debug("Adding CTRL key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + to_string(last_byte));\
             m_cont.ctrl_map[static_cast<char>(last_byte)] = pair<Key, int>(Key::name, param);\
         }
-#include "../../data/keys.def"
+#include "../../../data/keys.def"
 #undef KEY
     }
 }

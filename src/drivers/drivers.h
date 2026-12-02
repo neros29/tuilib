@@ -1,5 +1,5 @@
 #pragma once
-#include "tui.h"
+#include "../core/core.h"
 #include <array>
 #include <cstddef>
 #include <inttypes.h>
@@ -7,9 +7,9 @@
 #include <termios.h>
 
 namespace drivers {
-    class d_screen{
+    class d_render{
     public:
-        virtual ~d_screen(){};
+        virtual ~d_render(){};
         virtual void d_draw(int x, int y, const core::c_cell& cell) = 0;
         virtual void d_startFrame() = 0;
         virtual void d_endFrame() = 0;

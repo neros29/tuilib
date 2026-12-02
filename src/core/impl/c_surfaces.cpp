@@ -1,4 +1,4 @@
-#include "../tui.h"
+#include "../core.h"
 #include "../utils/logging.h"
 #include <algorithm>
 #include <string>

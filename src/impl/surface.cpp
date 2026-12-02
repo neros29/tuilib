@@ -1,5 +1,5 @@
 #include "../../include/tuilib.h"
-#include "../core/tui.h"
+#include "../core/core.h"
 #include <array>
 #include <cassert>
 #include <cstdlib>
@@ -9,7 +9,6 @@
 #include <string_view>
 #include <vector>
 #include <cmath>
-#include "../core/utils/logging.h"
 
 using namespace std;
 using namespace core;
@@ -20,33 +19,6 @@ using namespace core;
  * @param dst The background color array [R, G, B, A] (0-255)
  * @return A new 4-element array containing the blended color.
  */
-static array<u_int8_t, 4> blendColors(const std::array<u_int8_t, 4>& src, const std::array<u_int8_t, 4>& dst) {
-    if (src[3] <= 0){
-        return dst;
-    }
-    else if (dst[3] <= 0){
-        return src;
-    }
-    array<u_int8_t, 4> result;
-
-    // Convert alpha to 0.0 - 1.0 range for math
-    float alpha_src = src[3] / 255.0f;
-    float alpha_dst = dst[3] / 255.0f;
-    float inv_alpha_src = 1.0f - alpha_src;
-
-    // 1. Blend RGB channels
-    // Formula: C_out = (C_src * alpha_src) + (C_dst * (1 - alpha_src))
-    result[0] = static_cast<int>(round(src[0] * alpha_src + dst[0] * inv_alpha_src));
-    result[1] = static_cast<int>(round(src[1] * alpha_src + dst[1] * inv_alpha_src));
-    result[2] = static_cast<int>(round(src[2] * alpha_src + dst[2] * inv_alpha_src));
-
-    // 2. Accumulate the Alpha channel
-    // Formula: A_out = A_src + A_dst * (1 - A_src)
-    float alpha_out = alpha_src + (alpha_dst * inv_alpha_src);
-    result[3] = static_cast<int>(round(alpha_out * 255.0f));
-
-    return result;
-}
 Surface::Surface(c_surface* is) : m_is(is), id(m_is->id) {}
 Surface::Surface(array<size_t, 2> size, string ch, int z, array<int, 2> offset)
     : m_is(new c_surface(size, ch, z, offset)) {
@@ -206,7 +178,7 @@ void Surface::blit(Surface &surf) {
                     }
                 } 
                 oldCharacter.or_flags(newCharacter.get_flags());
-                auto bg = blendColors(oldCharacter.get_bg(), newCharacter.get_bg());
+                auto bg = core_utils::c_blend_colors(oldCharacter.get_bg(), newCharacter.get_bg());
                 oldCharacter.set_bg(bg[0], bg[1], bg[2], bg[3]);
             }
         }
@@ -257,10 +229,10 @@ void Surface::drawRect(std::array<size_t, 2> top_l, std::array<size_t, 2> bottom
                 cell.set_flags(core::flags::PLACEHOLDER);
             }
             else if (str_idx < line.size()){
-                int byte_width = InputString::get_byte_len(line[str_idx]);
+                int byte_width = core_utils::c_utf8_byte_len(line[str_idx]);
                 std::string_view ch = line.substr(str_idx, byte_width);
                 if (byte_width > 1){
-                    place_holder = InputString::getWidth(ch) - 1;
+                    place_holder = core_utils::c_utf8_char_width(ch) - 1;
                 }
                 cell.set_ch(ch);
                 str_idx += byte_width;

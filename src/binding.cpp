@@ -83,11 +83,11 @@ PYBIND11_MODULE(tuilib, m) {
     // -----------------
     // Screen
     // -----------------
-    py::class_<Tui>(m, "Tui", py::dynamic_attr())
+    py::class_<TuiLib>(m, "Tui", py::dynamic_attr())
         .def(py::init<>())
         .def(
             "append",
-            [](Tui& self,
+            [](TuiLib& self,
                std::array<int, 2> size,
                std::array<int, 2> offset,
                std::string ch,
@@ -101,9 +101,9 @@ PYBIND11_MODULE(tuilib, m) {
             py::arg("z") = -1
             // py::return_value_policy::reference_internal
         )
-        .def("getScreenSize", &Tui::getScreenSize)
-        .def("update", &Tui::update, py::arg("timeout_ms"))
-        .def("cleanup", &Tui::cleanup);
+        .def("getScreenSize", &TuiLib::getScreenSize)
+        .def("update", &TuiLib::update, py::arg("timeout_ms"))
+        .def("cleanup", &TuiLib::cleanup);
     // -----------------
     // Event
     // -----------------

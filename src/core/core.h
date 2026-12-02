@@ -12,83 +12,12 @@
 #include <term.h>
 #include <inttypes.h>
 #include <sys/ioctl.h>
+#include "../../include/tuilib_types.h"
 
-class InputString{
-private:
-    std::vector<std::string> str;
-public:
-    static int get_byte_len(unsigned char firstbyte);
-    size_t size();
-    static int getWidth(std::string_view ch); 
-    InputString(std::string s);
-    std::string operator[](int i);
-};
-namespace drivers {
-    class d_screen;
-    class d_input;
-}
-namespace styles{
-    constexpr uint16_t NONE =          0;
-    constexpr uint16_t BOLD =          1 << 0;
-    constexpr uint16_t DIM =           1 << 1;
-    constexpr uint16_t ITALIC =        1 << 2;
-    constexpr uint16_t UNDERLINE =     1 << 3;
-    constexpr uint16_t BLINKING =      1 << 4;
-    constexpr uint16_t INVERSE =       1 << 5;
-    constexpr uint16_t HIDDEN =        1 << 6;
-    constexpr uint16_t STRIKETHROUGH = 1 << 7;
-};
-enum class modifers : uint8_t{
-    none =      0,
-	shift =     0b1,
-	alt =       0b10,
-	ctrl =      0b100,
-	super =     0b1000,
-	hyper =     0b10000,
-	meta =      0b100000,
-	caps_lock = 0b1000000,
-	num_lock =  0b10000000,
-};
-inline modifers operator|(modifers lhs, modifers rhs) {
-    return static_cast<modifers>(
-        static_cast<uint8_t>(lhs) | static_cast<uint8_t>(rhs)
-    );
-}
-
-// We also overload the bitwise AND operator for checking flags
-inline bool operator&(modifers lhs, modifers rhs) {
-    return static_cast<bool>(
-        static_cast<uint8_t>(lhs) & static_cast<uint8_t>(rhs)
-    );
-}
-enum class Key : uint32_t{
-#define U_KEY(name, id, text) name = id,
-#include "../../data/unique_keys.def"
-#undef U_KEY
-};
-enum class Kind: uint8_t { Key, Text, Paste };
-struct Event{
-    Kind kind;
-    modifers modifer;
-    std::string text;
-    Key key;
-    bool operator==(Event e) const{
-        return kind == e.kind && modifer == e.modifer && key == e.key && text == e.text;
-    };
-};
-namespace std {
-    inline std::string to_string(Key a){
-        switch (a){
-#define U_KEY(name, id, text)\
-            case static_cast<Key>(id): return text;
-#include "../../data/unique_keys.def"
-#undef U_KEY
-        }
-        return "NONE";
-    }
-    inline std::string to_string(Event e){
-        return "Kind: " + std::to_string(static_cast<uint8_t>(e.kind)) +" Key: " + std::to_string(e.key) + " Text: " + e.text + " mods: " + std::to_string(static_cast<uint8_t>(e.modifer));
-    }
+namespace core_utils{
+    int c_utf8_byte_len(unsigned char firstbyte);
+    int c_utf8_char_width(std::string_view ch);
+    std::array<u_int8_t, 4> c_blend_colors(const std::array<u_int8_t, 4>& src, const std::array<u_int8_t, 4>& dst);
 }
 namespace core{
     namespace flags {
@@ -190,9 +119,9 @@ namespace core{
         SurfaceIterator end();
     };
 
-    class Screen {
+    class c_render {
     private:
-        drivers::d_screen* m_driver;
+        drivers::d_render* m_driver;
         std::vector<c_cell> m_screen;
         std::vector<c_cell> m_lastScreen;
 
@@ -204,32 +133,18 @@ namespace core{
 
     public:
         int charactersRenderd = 0;
-        Screen(drivers::d_screen* driver);
+        c_render(drivers::d_render* driver);
         std::array<size_t, 2> getSize();
         void flip(c_surfaces& surfs);
     };
 
-    // Input
-    class Input{
-    private:
-        // input stuff
-        drivers::d_input* m_driver;
-
-    public:
-        // Constructers
-        Input(drivers::d_input* driver);
-        ~Input();
-
-        // member public functions
-        bool update(c_surfaces& surfs, int timeout_ms = -1);
-    };
-    class c_eventBus{
+    class c_event_bus{
     private:
         drivers::d_input* m_inputDriver;
         c_surfaces& m_surfs;
     public:
-        c_eventBus(drivers::d_input* driver, c_surfaces& surfs);
-        ~c_eventBus();
+        c_event_bus(drivers::d_input* driver, c_surfaces& surfs);
+        ~c_event_bus();
         void tick(int timeout_ms);
     };
 }
