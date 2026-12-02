@@ -156,41 +156,41 @@ void Surface::extend_size(string direction, int amount) {
     m_is->m_dirty = true;
 }
 
-void Surface::blit(Surface &surf) {
-    assert(m_is->surface.size() == m_is->size[0] * m_is->size[1]);
-    size_t x = 0;
-    size_t y = 0;
-    for (size_t i = 0; i != m_is->surface.size(); i++) {
-        int r_x = x - surf.m_is->r_cords[0];
-        int r_y = y - surf.m_is->r_cords[1];
-        if (r_x < surf.m_is->size[0] && r_y < surf.m_is->size[1]) {
-            if (r_x >= 0 && r_y >= 0) {
-                size_t index = (surf.m_is->size[0] * r_y) + r_x;
-                c_cell& newCharacter = surf.m_is->surface[index];
-                c_cell& oldCharacter = m_is->surface[i];
-
-                if (!newCharacter.is_def("ch")){
-                    oldCharacter.set_ch(newCharacter.get_ch());
-                    oldCharacter.or_style(newCharacter.get_style());
-                    if (!newCharacter.is_def("fg")){
-                        auto fg = newCharacter.get_fg();
-                        oldCharacter.set_fg(fg[0], fg[1], fg[2], fg[3]);
-                    }
-                } 
-                oldCharacter.or_flags(newCharacter.get_flags());
-                auto bg = core_utils::c_blend_colors(oldCharacter.get_bg(), newCharacter.get_bg());
-                oldCharacter.set_bg(bg[0], bg[1], bg[2], bg[3]);
-            }
-        }
-        if (x == m_is->size[0] - 1) {
-            x = 0;
-            y++;
-        } else {
-            x++;
-        }
-    }
-    m_is->m_dirty = true;
-}
+// void Surface::blit(Surface &surf) {
+//     assert(m_is->surface.size() == m_is->size[0] * m_is->size[1]);
+//     size_t x = 0;
+//     size_t y = 0;
+//     for (size_t i = 0; i != m_is->surface.size(); i++) {
+//         int r_x = x - surf.m_is->r_cords[0];
+//         int r_y = y - surf.m_is->r_cords[1];
+//         if (r_x < surf.m_is->size[0] && r_y < surf.m_is->size[1]) {
+//             if (r_x >= 0 && r_y >= 0) {
+//                 size_t index = (surf.m_is->size[0] * r_y) + r_x;
+//                 c_cell& newCharacter = surf.m_is->surface[index];
+//                 c_cell& oldCharacter = m_is->surface[i];
+//
+//                 if (!newCharacter.is_def("ch")){
+//                     oldCharacter.set_ch(newCharacter.get_ch());
+//                     oldCharacter.or_style(newCharacter.get_style());
+//                     if (!newCharacter.is_def("fg")){
+//                         auto fg = newCharacter.get_fg();
+//                         oldCharacter.set_fg(fg[0], fg[1], fg[2], fg[3]);
+//                     }
+//                 } 
+//                 oldCharacter.or_flags(newCharacter.get_flags());
+//                 auto bg = core_utils::c_blend_colors(oldCharacter.get_bg(), newCharacter.get_bg());
+//                 oldCharacter.set_bg(bg[0], bg[1], bg[2], bg[3]);
+//             }
+//         }
+//         if (x == m_is->size[0] - 1) {
+//             x = 0;
+//             y++;
+//         } else {
+//             x++;
+//         }
+//     }
+//     m_is->m_dirty = true;
+// }
 
 void Surface::drawRect(std::array<size_t, 2> top_l, std::array<size_t, 2> bottom_r, std::string_view str, std::array<int, 3> fg, std::array<int, 3> bg, int s){
     // create list of lines

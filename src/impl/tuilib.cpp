@@ -30,7 +30,6 @@ void TuiLib::cleanup(){
 void TuiLib::update(int waitinput_ms){
     static bool isDirty;
     m_surfaces.sort();
-    // isDirty = true;
     for (c_surface& surf: m_surfaces){
         if (surf.cheakDirty()){
             isDirty = true;

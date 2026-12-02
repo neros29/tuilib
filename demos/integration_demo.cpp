@@ -183,11 +183,17 @@ class Main{
     
     string debug_format_str = 
 R"(Debug Screen
-FPS: {FPS:7}
 Run Time: {RUN_TIME:7}s 
+FPS: {FPS:7}
 Total Frames Rendered: {FRAMES_RENDERED:5}
 Characters drawn per frame: {CHARACTERS_DRAWN:5}
 Frames Skipped: {FRAMES_SKIPPED:5}
+
+Total Surfaces: {SURFACES:3}
+
+Terminal Width: {TWIDTH:4}
+Terminal Height: {THEIGHT:3}
+Total Cells: {TOTAL_CELLS:5}
 )";
     Debug debug_surf;
     Scroll scroll;
@@ -299,6 +305,11 @@ public:
                 values["FRAMES_RENDERED"] = to_string(frame_count);
                 values["FRAMES_RENDERED"] = to_string(frame_count);
                 values["FRAMES_SKIPPED"] = to_string(tui.skipedFrames);
+                values["SURFACES"] = to_string(tui.amontOfSurfaces());
+                values["THEIGHT"] = to_string(tui.getScreenSize()[1]);
+                values["TWIDTH"] = to_string(tui.getScreenSize()[0]);
+                values["TOTAL_CELLS"] = to_string(tui.getScreenSize()[0] * tui.getScreenSize()[1]);
+
             }
             draw();
             frame_count += 1;

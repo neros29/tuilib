@@ -17,7 +17,13 @@
 namespace core_utils{
     int c_utf8_byte_len(unsigned char firstbyte);
     int c_utf8_char_width(std::string_view ch);
-    std::array<u_int8_t, 4> c_blend_colors(const std::array<u_int8_t, 4>& src, const std::array<u_int8_t, 4>& dst);
+    inline uint64_t c_blend_colors(const uint64_t isrc, const uint64_t idst, uint8_t sa) {
+        uint64_t ires = (isrc * sa + idst * (255 - sa)) >> 8; // all equations for all values is done in a single register.
+        return ires & 0xff00ff00ff; // and with bit mask to zero extra bytes.
+    }
+    inline uint8_t c_blend_alpha(const uint8_t sa, const uint8_t da){
+        return static_cast<uint8_t>(((sa << 8) + (da * (255 - sa))) >> 8);
+    }
 }
 namespace core{
     namespace flags {
@@ -30,32 +36,51 @@ namespace core{
         constexpr int SYSTEM_SHIFT = 16;
     }
     struct c_cell {
-        uint32_t m_fg {0};
-        uint32_t m_bg {0};
+        uint64_t m_fg {0};
+        uint64_t m_bg {0};
+
+        uint8_t m_bg_a {0};
+        uint8_t m_fg_a {0};
         std::variant<std::monostate, std::array<char, 8>, std::string*> m_ch;
         uint32_t m_flags = styles::NONE;
     public:
         // setFg
         void set_fg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha = 255);
-
+        void set_ifg(uint64_t value);
         // setBg
         void set_bg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha = 255);
+        void set_ibg(uint64_t value);
+
         void set_ch(std::string_view chi);
         void set_ch(char chi);
+
         void set_style(uint16_t flag);
+
+        void set_ifga(uint8_t a);
+        void set_ibga(uint8_t a);
+
         void or_style(uint16_t flag);
         uint16_t get_style() const;
 
         void set_flags(uint16_t flag);
         void or_flags(uint16_t flag);
+
         uint16_t get_flags() const;
 
         bool is_def(std::string_view value) const;
         //set ch
         
         std::string get_ch() const;
-        std::array<uint8_t, 4> get_fg() const;
-        std::array<uint8_t, 4> get_bg() const;
+
+        std::array<uint8_t, 3> get_fg() const;
+        uint64_t get_ifg() const;
+
+        std::array<uint8_t, 3> get_bg() const;
+        uint64_t get_ibg() const;
+
+        uint8_t get_ifga() const;
+        uint8_t get_ibga() const;
+
         void clear();
 
         // operators

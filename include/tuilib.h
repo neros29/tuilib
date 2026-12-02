@@ -57,10 +57,14 @@ class Cell{
         return m_cell.get_ch();
     }
     std::array<uint8_t, 4> get_fg() const{
-        return m_cell.get_fg();
+        uint8_t a = m_cell.get_ifga();
+        std::array<uint8_t, 3> c = m_cell.get_fg();
+        return {c[0], c[1], c[2], a};
     }
     std::array<uint8_t, 4> get_bg() const{
-        return m_cell.get_bg();
+        uint8_t a = m_cell.get_ibga();
+        std::array<uint8_t, 3> c = m_cell.get_bg();
+        return {c[0], c[1], c[2], a};
     }
     uint16_t get_style() const{
         return m_cell.get_style();
@@ -100,7 +104,6 @@ public:
     void extend_size(std::string direction, int amount);
 
     std::array<size_t, 2> get_size() const; 
-    void blit(Surface& surf);
     void drawRect(std::array<size_t, 2> top_l, std::array<size_t, 2> bottom_r, std::string_view str, std::array<int, 3> fg = {-1, -1, -1}, std::array<int, 3> bg = {-1, -1, -1}, int s = -1);
 };
 

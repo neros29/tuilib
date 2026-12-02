@@ -32,8 +32,6 @@ void c_render::m_render(c_surfaces& surfs){
         m_size = new_size;
         m_initScreen();
     }
-    array<u_int8_t, 4> bg {0, 0, 0, 0}; // pre make these so we aren't allocating and destroying for every single cell. Probably not necessary.
-    array<u_int8_t, 4> fg {0, 0, 0, 0};
     for (size_t y = 0; y < m_size[1]; y ++){
         size_t y_offset = y * m_size[0];
         for (size_t x = 0; x < m_size[0]; x ++){
@@ -53,16 +51,16 @@ void c_render::m_render(c_surfaces& surfs){
                             newCell.set_style(currentCell.get_style());
                             newCell.set_flags(currentCell.get_flags());
 
-                            fg = core_utils::c_blend_colors(newCell.get_fg(), currentCell.get_fg());
-                            newCell.set_fg(fg[0], fg[1], fg[2], fg[3]);
+                            newCell.set_ifg(core_utils::c_blend_colors(newCell.get_ifg(), currentCell.get_ifg(), newCell.get_ifga()));
+                            newCell.set_ifga(core_utils::c_blend_alpha(newCell.get_ifga(), currentCell.get_ifga()));
                         } 
-                        bg = core_utils::c_blend_colors(newCell.get_bg(), currentCell.get_bg());
-                        newCell.set_bg(bg[0], bg[1], bg[2], bg[3]);
+                        newCell.set_ibg(core_utils::c_blend_colors(newCell.get_ibg(), currentCell.get_ibg(), newCell.get_ibga()));
+                        newCell.set_ibga(core_utils::c_blend_alpha(newCell.get_ibga(), currentCell.get_ibga()));
 
-                        fg = core_utils::c_blend_colors(newCell.get_fg(), currentCell.get_bg());
-                        newCell.set_fg(fg[0], fg[1], fg[2], fg[3]);
+                        newCell.set_ifg(core_utils::c_blend_colors(newCell.get_ifg(), currentCell.get_ibg(), newCell.get_ifga()));
+                        newCell.set_ifga(core_utils::c_blend_alpha(newCell.get_ifga(), currentCell.get_ibga()));
 
-                        if (bg[3] >= 255){
+                        if (newCell.get_ibga() >= 255){
                             break;
                         }
                     }
@@ -89,10 +87,8 @@ void c_render::flip(c_surfaces& surfs){
                 }
                 int ly = last / m_size[0];
                 int lx = last % m_size[0]; 
-                std::array<uint8_t, 4> bg = m_screen[i].get_bg();
-                std::array<uint8_t, 4> fg = m_screen[i].get_fg();
-                empty_cell.set_bg(bg[0], bg[1], bg[2]);
-                empty_cell.set_fg(fg[0], fg[1], fg[2]);
+                empty_cell.set_ibg(m_screen[i].get_ibg());
+                empty_cell.set_ifg(m_screen[i].get_ifg());
                 m_driver->d_draw(x, y, empty_cell); // clear PLACEHOLDER cell. This is stupid.
                 m_driver->d_draw(lx, ly, m_screen[last]); // make sure to draw the previous cell to make sure and remove any old characters blocking the unicode in the place holder cell. This is stupid but haven't thought of a better answer.
                 continue;

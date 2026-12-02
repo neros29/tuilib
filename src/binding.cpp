@@ -68,7 +68,7 @@ PYBIND11_MODULE(tuilib, m) {
         .def("extend_size", &Surface::extend_size, py::arg("direction"), py::arg("amount"))
         .def("offset", &Surface::get_offset)
         .def("size", &Surface::get_size)
-        .def("blit", &Surface::blit, py::arg("surf"))
+        // .def("blit", &Surface::blit, py::arg("surf"))
         .def("draw_rect", &Surface::drawRect, py::arg("top_left"),  py::arg("bottom_right"), py::arg("str"), py::arg("fg"), py::arg("bg"), py::arg("style"))
         // .def("register_keys", &Surface::register_keys, py::arg("keys"))
         // .def("get_event", &Surface::get_event, py::arg("event"))

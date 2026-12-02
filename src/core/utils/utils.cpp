@@ -50,19 +50,3 @@ int core_utils::c_utf8_char_width(std::string_view s){
     return w;
 }
 
-std::array<u_int8_t, 4> core_utils::c_blend_colors(const std::array<u_int8_t, 4>& src, const std::array<u_int8_t, 4>& dst) {
-    if (src[3] == 0) return dst;
-    if (src[3] == 255) return src;
-
-    std::array<uint8_t, 4> result;
-    //integer promotion
-    uint32_t inv_alpha_src = 256 - src[3];
-    uint32_t alpha_src = src[3];
-    // Integer lerp.
-    for (int i = 0; i < 3; i ++){
-        result[i] = static_cast<uint8_t>((src[i] * alpha_src + dst[i] * inv_alpha_src) >> 8);
-    }
-    // accumulate alpha
-    result[3] = static_cast<uint8_t>(((alpha_src << 8) + (dst[3] * inv_alpha_src)) >> 8);
-    return result;
-}

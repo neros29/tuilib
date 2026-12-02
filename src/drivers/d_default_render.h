@@ -10,10 +10,10 @@ namespace drivers {
         std::string m_buffer;
 
         static bool cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell2){
-            if (cell1.get_bg() != cell2.get_bg()){
+            if (cell1.get_ibg() != cell2.get_ibg()){
                 return false;
             }
-            if (cell1.get_fg() != cell2.get_fg()){
+            if (cell1.get_ifg() != cell2.get_ifg()){
                 return false;
             }
             if (cell1.get_style() != cell2.get_style()){
@@ -31,15 +31,15 @@ namespace drivers {
             }
             m_buffer.append("\x1b[0;");
 
-            std::array<u_int8_t, 4> fg = ch.get_fg();
-            if (!ch.is_def("fg")){
+            std::array<uint8_t, 3> fg = ch.get_fg();
+            if (ch.get_ifga() > 0 && !ch.is_def("fg")){
                 m_buffer.append("38;2;");
 				m_buffer.append(colors[fg[0]]);
 				m_buffer.append(colors[fg[1]]);
 				m_buffer.append(colors[fg[2]]);
             }
-            std::array<u_int8_t, 4> bg = ch.get_bg();
-            if (bg[3] > 0 && !ch.is_def("bg")){
+            std::array<uint8_t, 3> bg = ch.get_bg();
+            if (ch.get_ibga() > 0 && !ch.is_def("bg")){
                 m_buffer.append("48;2;");
 				m_buffer.append(colors[bg[0]]);
 				m_buffer.append(colors[bg[1]]);
@@ -57,7 +57,7 @@ namespace drivers {
 				if (style & styles::STRIKETHROUGH) m_buffer.append("9;");
             }
             m_buffer[m_buffer.size() - 1] = 'm'; // over write trailing semicolon to avoid parsing problems in some terminals.
-            if (!ch.is_def("ch") && fg[3] > 0){
+            if (!ch.is_def("ch") && ch.get_ifga() > 0){
                 m_buffer.append(ch.get_ch());
             } else{
                 m_buffer += " ";

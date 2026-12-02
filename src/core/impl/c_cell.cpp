@@ -5,7 +5,6 @@
 #include <string>
 #include <variant>
 #include "../core.h"
-#include "../utils/logging.h"
 
 using namespace std;
 using namespace core;
@@ -20,28 +19,43 @@ static void cheakInput(int r, int g, int b, int a){
         throw invalid_argument{"colors must be none negative"};
     }
 }
-static std::array<uint8_t, 4> m_getColor(const uint32_t color) { // NOTE: this is slow.
-    std::array<uint8_t, 4> arr;
-    for (int i = 0; i < arr.size(); i++){
-        arr[i] = (color >> (i*8)) & 0xff;
-    }
-    return arr;
+static std::array<uint8_t, 3> m_int2arr(const uint64_t color) {
+    return {
+        static_cast<uint8_t>((color >> 0)  & 0xff),
+        static_cast<uint8_t>((color >> 16)  & 0xff),
+        static_cast<uint8_t>((color >> 32) & 0xff),
+    };
 }
-static void m_clear(uint32_t& color){
+static void m_clear(uint64_t& color){
     color = 0;
 }
-static void m_setColor(uint32_t& color, std::array<uint8_t, 4> arr){
+static void m_arr2int(uint64_t& color, std::array<uint8_t, 3> arr){
     m_clear(color);
-    for (int i = 0; i < arr.size(); i++){
-        color |= static_cast<uint32_t>(arr[i]) << (8 * i); 
-    }
+    color |= static_cast<uint64_t>(arr[0]) << 0; 
+    color |= static_cast<uint64_t>(arr[1]) << 16; 
+    color |= static_cast<uint64_t>(arr[2]) << 32; 
 }
 
 void c_cell::set_fg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha){
-    m_setColor(m_fg, {red, green, blue, alpha});
+    m_fg_a = alpha;
+    m_arr2int(m_fg, {red, green, blue});
+}
+
+void c_cell::set_ifg(uint64_t value){
+    m_fg = value;
 }
 void c_cell::set_bg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha){
-    m_setColor(m_bg, {red, green, blue, alpha});
+    m_bg_a = alpha;
+    m_arr2int(m_bg, {red, green, blue});
+}
+void c_cell::set_ibg(uint64_t value){
+    m_bg = value;
+}
+void c_cell::set_ibga(uint8_t a){
+    m_bg_a = a;
+}
+void c_cell::set_ifga(uint8_t a){
+    m_fg_a = a;
 }
 void c_cell::set_ch(std::string_view chi){
     if (chi.size() < 8){
@@ -71,18 +85,37 @@ std::string c_cell::get_ch() const{
     }
     return std::string(*std::get<std::string*>(m_ch));
 }
-std::array<uint8_t, 4> c_cell::get_fg() const{
-    return m_getColor(m_fg);
+
+// get fg
+std::array<uint8_t, 3> c_cell::get_fg() const{
+    return m_int2arr(m_fg);
 }
-std::array<uint8_t, 4> c_cell::get_bg() const{
-    return m_getColor(m_bg);
+uint64_t c_cell::get_ifg() const{
+    return m_fg;
 }
+// get bg
+std::array<uint8_t, 3> c_cell::get_bg() const{
+    return m_int2arr(m_bg);
+}
+uint64_t c_cell::get_ibg() const{
+    return m_bg;
+}
+
+// get alpha
+uint8_t c_cell::get_ibga() const{
+    return m_bg_a;
+}
+uint8_t c_cell::get_ifga() const{
+    return m_fg_a;
+}
+// set style
 void c_cell::set_style(uint16_t flags){
     m_flags = (m_flags & ~flags::STYLE_MASK) | ((static_cast<uint32_t>(flags) << flags::STYLE_SHIFT) & flags::STYLE_MASK);
 }
 void c_cell::or_style(uint16_t flags){
     m_flags = m_flags | ((static_cast<uint32_t>(flags) << flags::STYLE_SHIFT) & flags::STYLE_MASK);
 }
+// get style and flags
 uint16_t c_cell::get_style() const{
     return static_cast<uint16_t>((m_flags & flags::STYLE_MASK) >> flags::STYLE_SHIFT);
 }
@@ -134,6 +167,8 @@ void c_cell::clear(){
     }
     m_fg = 0;
     m_bg = 0;
+    m_bg_a = 0;
+    m_fg_a = 0;
     m_ch = std::monostate();
     m_flags = styles::NONE;
 }
