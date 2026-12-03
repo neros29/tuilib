@@ -45,12 +45,15 @@ class Cell{
         m_surf.m_dirty = true;
     }
     void set_style(uint16_t style){
+        m_surf.m_dirty = true;
         m_cell.set_style(style);
     }
     void or_style(uint16_t style){
+        m_surf.m_dirty = true;
         m_cell.or_style(style);
     }
     void or_flags(uint16_t style){
+        m_surf.m_dirty = true;
         m_cell.or_flags(style);
     }
     std::string get_ch() const{
@@ -118,35 +121,44 @@ private:
     int m_index = 0;
     core::c_render m_screen;
     core::c_event_bus m_evetBus;
+
+    // clock stuff.
+    using clock = std::chrono::high_resolution_clock;
+    using duration = std::chrono::duration<double>;
+
+    clock::time_point last_frame_time;
+    double smoothed_fps = 0.0;
+    double alpha; 
+    bool first_frame = true;
+
+    void m_clock_tick(std::function<void(int)> sleep, int target_delta);
 public:
     int skipedFrames = 0;
     TuiLib();
     ~TuiLib();
-    class Clock {
-    private:
-        using clock = std::chrono::high_resolution_clock;
-        using duration = std::chrono::duration<double>;
 
-        clock::time_point last_frame_time;
-        double smoothed_fps = 0.0;
-        double alpha; 
-        duration target_delta;
-        bool first_frame = true;
+    double get_fps() const;
 
-    public:
-        Clock(double target_fps, double smoothing_alpha);
-        void tick();
-        double get_fps() const;
-    };
     int amontOfSurfaces(){
         return m_surfaces.size();
     }
     int amontOfCharacters(){
         return m_screen.getSize()[0] * m_screen.getSize()[1];
     }
+    /**
+     * @brief Clean up terminal state, must run before exiting. Is run in TuiLib::~TuiLib
+     */
     void cleanup();
+    /**
+     * @brief Add a new surface object to the engine, returns the Surface object.
+     * @return the newly created Surface object.
+     */
     Surface addSurface(std::array<size_t, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1);
-    void update(int waitinput_ms = -1);
+    /**
+     * @brief Update the screen and wait for input. Takes in the amount of milliseconds to wait for input.
+     */
+    void renderTick();
+    void inputTick(int wait_input_ms = -1);
     std::array<size_t, 2> getScreenSize();
     int charactersRendered();
 };

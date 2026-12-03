@@ -235,8 +235,11 @@ class Tui:
     def get_screen_size(self): 
         return self._tui.getScreenSize()
 
-    def update(self, timeout_ms: int):
-        return self._tui.update(timeout_ms)
+    def renderTick(self):
+        return self._tui.renderTick()
+
+    def inputTick(self, timeout_ms: int):
+        return self._tui.inputTick(timeout_ms)
 
 def register_func_wrapper(func: Callable):
     def wrapper(*args, **kwargs):

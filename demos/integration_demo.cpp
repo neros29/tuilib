@@ -174,17 +174,58 @@ public:
     }
 };
 
+class Clock {
+private:
+    using clock = std::chrono::high_resolution_clock;
+    using duration = std::chrono::duration<double>;
+
+    clock::time_point last_frame_time;
+    double smoothed_fps = 0.0;
+    double alpha; 
+    duration target_delta;
+    bool first_frame = true;
+
+public:
+    Clock(double target_fps, double smoothing_alpha) : last_frame_time(clock::now()), target_delta(1.0 / target_fps), alpha(smoothing_alpha){}
+    void tick(function<void(int)> sleep_func) {
+        auto now = clock::now();
+        duration delta = now - last_frame_time;
+
+        duration time_left = target_delta - delta;
+        int sleep_ms = std::chrono::duration_cast<std::chrono::milliseconds>(time_left).count();
+
+        sleep_func(std::max(sleep_ms, 0));
+
+        now = clock::now();
+        delta = now - last_frame_time;
+        double current_fps = 1.0 / delta.count();
+
+        last_frame_time = now;
+        if (first_frame) {
+            smoothed_fps = current_fps;
+            first_frame = false;
+        } else {
+            smoothed_fps = (alpha * current_fps) + ((1.0 - alpha) * smoothed_fps);
+        }
+    }
+    double get_fps() const {
+        return smoothed_fps;
+    }
+};
 
 class Main{
     TuiLib tui;
     Surface event;
     bool running {true};
-    double fps {144.0};
+    double fps {60.0};
     
     string debug_format_str = 
 R"(Debug Screen
 Run Time: {RUN_TIME:7}s 
+
 FPS: {FPS:7}
+Target FPS: {TFPS:7}
+
 Total Frames Rendered: {FRAMES_RENDERED:5}
 Characters drawn per frame: {CHARACTERS_DRAWN:5}
 Frames Skipped: {FRAMES_SKIPPED:5}
@@ -201,10 +242,11 @@ Total Cells: {TOTAL_CELLS:5}
     unordered_map<string, string> values;
 
     Surface surf1;
-    string surf1_text = "Unicode test.\nそれん\nソレン\nSøren";
+    string surf1_text = "Unicode test.\nそれん\nソレン";
 
     array<int, 2> surf2_offset = {20, 12};
     Surface surf2;
+    Clock clock;
     string surf2_text = "Terrminal User Interface\nbuilt by Soren Mile";
 
     bool events(Event e){
@@ -259,7 +301,8 @@ Total Cells: {TOTAL_CELLS:5}
         if (debug_is_shown){
             debug_surf.draw(values);
         }
-        tui.update(16);
+        tui.renderTick();
+        clock.tick([this](int x){tui.inputTick(x);});
     }
 public:
     Main(): 
@@ -268,7 +311,8 @@ public:
         debug_surf(tui.addSurface({(tui.getScreenSize()[0] / 3) * 2, tui.getScreenSize()[1]}, {static_cast<int>(-tui.getScreenSize()[0]), static_cast<int>(-tui.getScreenSize()[1])}, " ", 100), debug_format_str),
         scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{static_cast<int>(-tui.getScreenSize()[0]), static_cast<int>(-tui.getScreenSize()[1])}, " ", 100000)),
         surf1(tui.addSurface({40, 10}, {20, 22}, " ", 70)),
-        surf2(tui.addSurface({40, 10}, surf2_offset, " ", 80))
+        surf2(tui.addSurface({40, 10}, surf2_offset, " ", 80)),
+        clock(fps, 0.02)
     {
         cout << "\x1b[?1049h" << endl;
         event.register_func([this](Event e){
@@ -288,7 +332,6 @@ public:
     }
     void run(){
         double alpha = 0.05;
-        TuiLib::Clock clock(fps, alpha);
         auto start = chrono::high_resolution_clock::now(); 
         unsigned long frame_count {0};
         double cpf = 0.0;
@@ -301,8 +344,8 @@ public:
                     values["CHARACTERS_DRAWN"] = to_string(cpf);
                 }
                 values["FPS"] = to_string(clock.get_fps());
+                values["TFPS"] = to_string(fps);
                 values["RUN_TIME"] = to_string(chrono::duration_cast<chrono::milliseconds>(frame_start - start).count() / 1000.0);
-                values["FRAMES_RENDERED"] = to_string(frame_count);
                 values["FRAMES_RENDERED"] = to_string(frame_count);
                 values["FRAMES_SKIPPED"] = to_string(tui.skipedFrames);
                 values["SURFACES"] = to_string(tui.amontOfSurfaces());
@@ -313,7 +356,6 @@ public:
             }
             draw();
             frame_count += 1;
-            clock.tick();
         }
     }
 };

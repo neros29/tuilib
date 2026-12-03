@@ -62,12 +62,14 @@ class Main:
                 events.reverse()
                 start = time.perf_counter()
                 self.new = False
-                self.tui.update(0);
+                self.tui.inputTick(0);
 
             if time.perf_counter() > start + self.wait:
                 pytui.log(10, "Input timed out.")
                 self.stop_test()
-            self.tui.update(16)
+
+            self.tui.renderTick()
+            self.tui.inputTick(16)
         return self.results
 
     def exit(self):

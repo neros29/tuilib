@@ -102,7 +102,8 @@ PYBIND11_MODULE(tuilib, m) {
             // py::return_value_policy::reference_internal
         )
         .def("getScreenSize", &TuiLib::getScreenSize)
-        .def("update", &TuiLib::update, py::arg("timeout_ms"))
+        .def("renderTick", &TuiLib::renderTick)
+        .def("inputTick", &TuiLib::inputTick, py::arg("timeout_ms"))
         .def("cleanup", &TuiLib::cleanup);
     // -----------------
     // Event
