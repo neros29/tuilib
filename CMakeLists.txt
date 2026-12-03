@@ -68,8 +68,8 @@ include(GoogleTest)
 
 # Define the Unit Test executable
 add_executable(unit_tests_input
-    tests/cpp/d_default_input.cpp
-    tests/cpp/main.cpp
+    tests/cpp/test_d_default_input.cpp
+    tests/cpp/test_main.cpp
 )
 
 # We ONLY need to link GTest and tui_core.
