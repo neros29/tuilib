@@ -163,6 +163,10 @@ namespace core{
         void flip(c_surfaces& surfs);
     };
 
+    class c_input_parser{
+
+    };
+
     class c_event_bus{
     private:
         drivers::d_input* m_inputDriver;
