@@ -19,8 +19,8 @@ namespace core{
         c_settings& m_settings;
         std::vector<c_cell> m_screen;
         std::vector<c_cell> m_lastScreen;
+        std::array<int, 4> m_draw_rect;
         std::array<size_t, 2> m_size;
-        std::array<int, 2> m_offset;
         std::string m_defaultCh {" "};
         bool m_dirty {true};
 
@@ -58,7 +58,7 @@ namespace core{
         core::c_input_parser m_inputp;
         core::c_event_bus m_evetBus;
 
-        std::array<int, 4> draw_rect;
+        std::array<int, 4> m_draw_rect;
 
     public:
         int skipedFrames = 0;
@@ -69,7 +69,7 @@ namespace core{
             return m_surfaces.size();
         }
         int amontOfCharacters(){
-            return (draw_rect[2] - draw_rect[0]) * (draw_rect[3] - draw_rect[1]);
+            return (m_draw_rect[2] - m_draw_rect[0]) * (m_draw_rect[3] - m_draw_rect[1]);
         }
         void cleanup();
         c_surface* addSurface(std::array<size_t, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1);

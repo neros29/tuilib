@@ -16,9 +16,11 @@
 #include <sys/ioctl.h>
 
 namespace drivers {
-    inline std::atomic<bool> resize {true};
+    inline std::atomic<bool> resize {false};
     namespace setup_flags {
         constexpr uint16_t ALL = 0xffff;
+        constexpr uint16_t APPLICATION = 1 << 0;
+        constexpr uint16_t STANDARD = 0x1 << 1 ;
     }
 
     struct driver_contex {
@@ -57,8 +59,11 @@ namespace drivers {
             struct pollfd pfd = {m_stdin_fd, POLLIN, 0};
             int code = poll(&pfd, 1, timeout_ms);
             if (code == -1){
-                logger::warn("Error: poll raised error " + std::to_string(errno) + ".");
-                return "";
+                if (errno == EINTR){
+                    return "";
+                } else {
+                    logger::warn("Error: poll raised error " + std::to_string(errno) + ".");
+                }
             }
             else if (code == 0){
                 return "";
@@ -94,6 +99,7 @@ namespace drivers {
         std::array<size_t, 2> m_get_size(){
             struct winsize ws = {(struct winsize){0,0,0,0}};
             ioctl(m_stdin_fd, TIOCGWINSZ, &ws);
+            logger::debug("Size changed: " + std::to_string(ws.ws_col) + ", " + std::to_string(ws.ws_row));
             return {ws.ws_col, ws.ws_row};
         }
 
@@ -106,7 +112,10 @@ namespace drivers {
 
         void m_setup() {
             tcgetattr(m_stdin_fd, &m_old);
-            if (m_d_context.setup_flag == setup_flags::ALL){
+            if (m_d_context.setup_flag & setup_flags::APPLICATION){
+                m_write("\x1b[?1049h");
+            }
+            if (m_d_context.setup_flag & setup_flags::STANDARD){
                 termios t = m_old;
                 t.c_lflag &= ~(ICANON | ECHO | ISIG | IEXTEN );
                 t.c_iflag &= ~(ICRNL | INLCR | IGNCR | IXON | ISTRIP | BRKINT | PARMRK | IGNBRK);
@@ -124,7 +133,7 @@ namespace drivers {
                 std::string rmkx = m_getCap("rmkx");
                 if (!smkx.empty()) putp(const_cast<char*>(smkx.c_str()));
             } else {
-                logger::warn("No terminal setup run, this may lead to wired behavior");
+                logger::warn("Not running standard terminal setup this may lead to strange behavior.");
             }
         }
         void m_destory() {
@@ -132,6 +141,9 @@ namespace drivers {
             // reset from application cursor mode.
             const std::string rmkx = m_getCap("rmkx");
             if (!rmkx.empty()) putp(rmkx.c_str());
+            if (m_d_context.setup_flag & setup_flags::APPLICATION){
+                m_write("\x1b[?1049l");
+            }
         }
     public:
         ~default_driver_factory(){

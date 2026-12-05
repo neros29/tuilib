@@ -1,5 +1,6 @@
 #include <array>
 #include <fstream>
+#include <ostream>
 #include <string>
 #include <term.h>
 #include <unistd.h>
@@ -314,7 +315,6 @@ public:
         surf2(tui.addSurface({40, 10}, surf2_offset, " ", 80)),
         clock(fps, 0.02)
     {
-        cout << "\x1b[?1049h" << endl;
         event.register_func([this](Event e){
                 return events(e);
                 });
@@ -328,7 +328,6 @@ public:
         logger::info("[Main] starting up.");
     }
     ~Main(){
-        cout << "\x1b[?1049l" << endl;
     }
     void run(){
         double alpha = 0.05;

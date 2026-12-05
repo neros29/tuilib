@@ -17,7 +17,15 @@ c_surface* c_engine::addSurface(array<size_t, 2> size,  array<int, 2> offset, st
     m_index ++;
     return surf;
 }
-c_engine::c_engine():m_evetBus(m_settings), df(drivers::driver_contex()), m_render(m_settings), m_inputp(m_settings), 
+c_engine::c_engine():
+    m_evetBus(m_settings), 
+    df(drivers::driver_contex{
+        .setup_flag = drivers::setup_flags::STANDARD | drivers::setup_flags::APPLICATION,
+        .input_path = "/dev/stdin",
+        .ouput_path = "/dev/stdout",
+    }), 
+    m_render(m_settings), 
+    m_inputp(m_settings), 
     m_settings {
         .driver = df.build_context(),
         .surfaces = m_surfaces,
@@ -25,7 +33,7 @@ c_engine::c_engine():m_evetBus(m_settings), df(drivers::driver_contex()), m_rend
 {
     logger::info("[API] Starting up");
     std::array<size_t, 2> size = m_settings.driver.get_size_func();
-    draw_rect = {0, 0, static_cast<int>(size[0]), static_cast<int>(size[1])};
+    m_draw_rect = {0, 0, static_cast<int>(size[0]), static_cast<int>(size[1])};
 }
 c_engine::~c_engine(){
     cleanup();
@@ -43,7 +51,7 @@ void c_engine::renderTick(){
         }
     }
     if (isDirty){
-        m_render.flip(draw_rect);
+        m_render.flip(m_draw_rect);
     }
     else{
         skipedFrames += 1;
@@ -53,7 +61,8 @@ void c_engine::inputTick(int waitinput_ms){
     std::vector<Event> events = m_inputp.wait_events(waitinput_ms);
     if (m_settings.driver.was_resize_func()){
         std::array<size_t, 2> new_size = m_settings.driver.get_size_func();
-        draw_rect = {0, 0, static_cast<int>(new_size[0]), static_cast<int>(new_size[1])};
+        m_draw_rect[2] = static_cast<int>(new_size[0]);
+        m_draw_rect[3] = static_cast<int>(new_size[1]);
         events.push_back(Event {
                 .kind = Kind::Resize,
                 .text = "RESIZE" // nice to be able to see in debug screen.
@@ -63,7 +72,7 @@ void c_engine::inputTick(int waitinput_ms){
 }
 
 array<size_t, 2> c_engine::getScreenSize(){
-    return {static_cast<size_t>(draw_rect[2] - draw_rect[0]), static_cast<size_t>(draw_rect[3] - draw_rect[1])};
+    return {static_cast<size_t>(m_draw_rect[2] - m_draw_rect[0]), static_cast<size_t>(m_draw_rect[3] - m_draw_rect[1])};
 }
 
 int c_engine::charactersRendered(){

@@ -17,20 +17,15 @@ using namespace core;
 void c_render::m_initScreen(std::array<int, 4> rect){
     std::array<int, 2> new_offset = {rect[0], rect[1]};
     std::array<size_t, 2> new_size = {static_cast<size_t>(rect[2]), static_cast<size_t>(rect[3])};
+
     bool size_change {false};
-    if (new_offset != m_offset){
-        m_offset = new_offset;
-        size_change = true;
-    }
-    if (new_size != m_size){
-        m_size = new_size;
-        size_change = true;
-    }
-    if (size_change){
+    if (rect != m_draw_rect){
         c_cell cell;
         cell.set_ch(m_defaultCh);
-        m_screen.assign((m_size[0] - m_offset[0]) * (m_size[1] - m_offset[1]), cell);
-        m_lastScreen.assign((m_size[0] - m_offset[0]) * (m_size[1] - m_offset[1]), cell);
+        m_draw_rect = rect;
+        m_size = {new_size[0] - new_offset[0], new_size[1] - new_offset[1]};
+        m_screen.assign(m_size[0] * m_size[1], cell);
+        m_lastScreen.assign(m_size[0] * m_size[1], cell);
         m_dirty = true;
     }
 }
@@ -82,16 +77,16 @@ void c_render::flip(std::array<int, 4> rect){
     c_cell empty_cell;
     empty_cell.set_ch(" ");
     for (int i = 0; i < m_screen.size(); i++){
-        int y = i / m_size[0];
-        int x = i % m_size[0];
+        int y = i / m_size[0] + m_draw_rect[1];
+        int x = i % m_size[0] + m_draw_rect[0];
         if (m_screen[i] != m_lastScreen[i] || m_dirty){
             if (m_screen[i].get_flags() & core::flags::PLACEHOLDER){ // Don't render anything if it's a place holder cell. Please find a better way to do this very soon.
                 int last = i - 1; 
                 if (last < 0){ // Make sure that last is not negative.
                     continue;
                 }
-                int ly = last / m_size[0];
-                int lx = last % m_size[0]; 
+                int ly = last / m_size[0] + m_draw_rect[1];
+                int lx = last % m_size[0] + m_draw_rect[0]; 
                 empty_cell.set_ibg(m_screen[i].get_ibg());
                 empty_cell.set_ifg(m_screen[i].get_ifg());
                 m_driver.d_draw(x, y, empty_cell); // clear PLACEHOLDER cell. This is stupid.
@@ -104,7 +99,7 @@ void c_render::flip(std::array<int, 4> rect){
     }
     m_lastScreen.swap(m_screen);
     m_dirty = false;
-    m_driver.d_endFrame();
+    m_driver.d_endFrame(m_draw_rect[0], m_draw_rect[1]);
 }
 c_render::c_render(c_settings& settings): m_settings(settings){
     logger::info("[Screen] Starting up");

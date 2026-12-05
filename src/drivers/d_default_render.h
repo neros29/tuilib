@@ -92,23 +92,11 @@ namespace drivers {
             m_file << "\x1b[?25l";
             m_last_cell = core::c_cell();
         }
-        void d_endFrame(){
+        void d_endFrame(int x, int y){
             m_file << "\x1b[0m";
             m_file <<"\x1b[?25h";
-            m_file << "\x1b[" << m_size[1] + 1 << ";" << m_size[0] + 1 << "H";
+            m_file << "\x1b[" << y + 1 << ";" << x + 1 << "H";
             m_file.flush();
-        }
-        std::array<size_t, 2> d_getWinSize(){
-            struct winsize ws = {(struct winsize){0,0,0,0}};
-            ioctl(0, TIOCGWINSZ, &ws);
-            if (m_size[0] != ws.ws_col || m_size[1] != ws.ws_row){
-                m_size[0] = ws.ws_col;
-                m_size[1] = ws.ws_row;
-                return m_size;
-            }
-            else {
-                return m_size;
-            }
         }
     };
 }
