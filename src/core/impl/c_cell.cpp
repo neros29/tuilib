@@ -133,10 +133,10 @@ bool c_cell::is_def(std::string_view type) const{
         return std::get_if<std::monostate>(&m_ch);
     }
     else if (type == "fg"){
-        return !static_cast<bool>(m_fg);
+        return !(m_fg_a);
     }
     else if (type == "bg"){
-        return !static_cast<bool>(m_bg);
+        return !(m_bg_a);
     }
     else {
         throw invalid_argument{"You must pass eather ch, fg, or bg into get_def."};
@@ -144,6 +144,12 @@ bool c_cell::is_def(std::string_view type) const{
 }
 bool c_cell::operator ==(const c_cell& chi) const{
     if (chi.m_bg != m_bg){
+        return false;
+    }
+    if (chi.m_bg_a != m_bg_a){
+        return false;
+    }
+    if (chi.m_fg_a != m_fg_a){
         return false;
     }
     if (chi.m_fg != m_fg){

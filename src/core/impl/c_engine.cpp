@@ -76,5 +76,5 @@ array<size_t, 2> c_engine::getScreenSize(){
 }
 
 int c_engine::charactersRendered(){
-    return 0;
+    return m_render.charactersRenderd;
 }

@@ -87,7 +87,7 @@ namespace drivers {
             drivers::resize = true;
         }
         void m_write(std::string_view data){
-            write(m_stdout_fd, data.data(), sizeof(data.data()));
+            write(m_stdout_fd, data.data(), data.size());
         }
         bool m_was_resize(){
             if (drivers::resize){

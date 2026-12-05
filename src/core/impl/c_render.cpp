@@ -5,6 +5,7 @@
 #include <sys/types.h>
 #include <vector>
 #include <sys/ioctl.h>
+#include <format>
 #include <math.h>
 
 #include "../core.h"
@@ -14,6 +15,93 @@
 using namespace std;
 using namespace core;
 
+static bool cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell2){
+    if (cell1.get_ibg() != cell2.get_ibg()){
+        return false;
+    }
+    if (cell1.get_ifg() != cell2.get_ifg()){
+        return false;
+    }
+    if (cell1.get_style() != cell2.get_style()){
+        return false;
+    }
+    return true;
+}
+
+static void m_genrate(const core::c_cell& ch, std::string& m_buffer){
+    static std::string colors[256];
+    if (colors[1].empty()){
+        for (int i = 0; i <= 255; i++){
+            colors[i] = std::to_string(i) + ";";
+        }
+    }
+    m_buffer.append("\x1b[0;");
+
+    std::array<uint8_t, 3> fg = ch.get_fg();
+    if (ch.get_ifga() > 0){
+        m_buffer.append("38;2;");
+        m_buffer.append(colors[fg[0]]);
+        m_buffer.append(colors[fg[1]]);
+        m_buffer.append(colors[fg[2]]);
+    }
+    std::array<uint8_t, 3> bg = ch.get_bg();
+    if (ch.get_ibga() > 0){
+        m_buffer.append("48;2;");
+        m_buffer.append(colors[bg[0]]);
+        m_buffer.append(colors[bg[1]]);
+        m_buffer.append(colors[bg[2]]);
+    }
+    uint16_t style = ch.get_style();
+    if (style != styles::NONE){
+        if (style & styles::BOLD)          m_buffer.append("1;");
+        if (style & styles::DIM)           m_buffer.append("2;");
+        if (style & styles::ITALIC)        m_buffer.append("3;");
+        if (style & styles::UNDERLINE)     m_buffer.append("4;");
+        if (style & styles::BLINKING)      m_buffer.append("5;");
+        if (style & styles::INVERSE)       m_buffer.append("7;");
+        if (style & styles::HIDDEN)        m_buffer.append("8;");
+        if (style & styles::STRIKETHROUGH) m_buffer.append("9;");
+    }
+    m_buffer[m_buffer.size() - 1] = 'm'; // over write trailing semicolon to avoid parsing problems in some terminals.
+    if (!ch.is_def("ch") && ch.get_ifga() > 0){
+        m_buffer.append(ch.get_ch());
+    } else{
+        m_buffer += " ";
+    }
+}
+void c_render::m_setup_frame(){
+    m_buff.clear();
+    m_buff.append("\x1b[?25l");
+    m_lastcell = core::c_cell();
+}
+void c_render::m_end_frame(int x, int y){
+    m_buff.append("\x1b[0m");
+    if (curser_on){
+        m_buff.append("\x1b[?25h");
+    }
+    move_cursor(m_draw_rect[0], m_draw_rect[1]);
+    charactersRenderd += m_buff.size();
+    m_settings.driver.write_func(m_buff);
+}
+
+void c_render::m_draw(int x, int y, const core::c_cell& cell){
+        if (cell.get_flags() & core::flags::PLACEHOLDER){
+            return;
+        }
+        if (!(m_cursor_loc[0] + 1 == x && m_cursor_loc[1] == y)){
+            move_cursor(x, y);
+        }
+        if (cell_style_equal(cell, m_lastcell)){
+            m_buff.append(cell.get_ch());
+        } else{
+            m_genrate(cell, m_buff);
+            m_lastcell = cell; 
+        }
+}
+void c_render::move_cursor(int x, int y){
+    m_buff += std::format("\x1b[{};{}H", y + 1, x + 1); // convert to 1 indexed terminal coordinates.
+    m_cursor_loc = {x, y};
+}
 void c_render::m_initScreen(std::array<int, 4> rect){
     std::array<int, 2> new_offset = {rect[0], rect[1]};
     std::array<size_t, 2> new_size = {static_cast<size_t>(rect[2]), static_cast<size_t>(rect[3])};
@@ -29,7 +117,6 @@ void c_render::m_initScreen(std::array<int, 4> rect){
         m_dirty = true;
     }
 }
-
 void c_render::m_render(){
     for (size_t y = 0; y < m_size[1]; y ++){
         size_t y_offset = y * m_size[0];
@@ -73,7 +160,7 @@ void c_render::m_render(){
 void c_render::flip(std::array<int, 4> rect){
     m_initScreen(rect);
     m_render();
-    m_driver.d_startFrame();
+    m_setup_frame();
     c_cell empty_cell;
     empty_cell.set_ch(" ");
     for (int i = 0; i < m_screen.size(); i++){
@@ -89,17 +176,16 @@ void c_render::flip(std::array<int, 4> rect){
                 int lx = last % m_size[0] + m_draw_rect[0]; 
                 empty_cell.set_ibg(m_screen[i].get_ibg());
                 empty_cell.set_ifg(m_screen[i].get_ifg());
-                m_driver.d_draw(x, y, empty_cell); // clear PLACEHOLDER cell. This is stupid.
-                m_driver.d_draw(lx, ly, m_screen[last]); // make sure to draw the previous cell to make sure and remove any old characters blocking the unicode in the place holder cell. This is stupid but haven't thought of a better answer.
+                m_draw(x, y, empty_cell); // clear PLACEHOLDER cell. This is stupid.
+                m_draw(lx, ly, m_screen[last]); // make sure to draw the previous cell to make sure and remove any old characters blocking the unicode in the place holder cell. This is stupid but haven't thought of a better answer.
                 continue;
             }
-            m_driver.d_draw(x, y, m_screen[i]);
-            charactersRenderd++;
+            m_draw(x, y, m_screen[i]);
         } 
     }
     m_lastScreen.swap(m_screen);
     m_dirty = false;
-    m_driver.d_endFrame(m_draw_rect[0], m_draw_rect[1]);
+    m_end_frame(m_draw_rect[0], m_draw_rect[1]);
 }
 c_render::c_render(c_settings& settings): m_settings(settings){
     logger::info("[Screen] Starting up");

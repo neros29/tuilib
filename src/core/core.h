@@ -1,7 +1,6 @@
 #pragma once
 #include "../../include/tuilib_types.h"
 #include "core_types.h"
-#include "../drivers/d_default_render.h"
 #include "drivers/drivers.h"
 #include "input_parser/c_input_parser.h"
 #include <cstddef>
@@ -15,22 +14,31 @@ namespace core{
 
     class c_render {
     private:
-        drivers::d_default_render m_driver;
         c_settings& m_settings;
         std::vector<c_cell> m_screen;
         std::vector<c_cell> m_lastScreen;
         std::array<int, 4> m_draw_rect;
         std::array<size_t, 2> m_size;
         std::string m_defaultCh {" "};
+        std::string m_buff;
+
+        c_cell m_lastcell;
         bool m_dirty {true};
+
+        std::array<int, 2> m_cursor_loc = {-2, -2};
 
         void m_initScreen(std::array<int, 4> rect);
         void m_render();
+        void m_draw(int x, int y, const core::c_cell& cell);
+        void m_setup_frame();
+        void m_end_frame(int x, int y);
 
     public:
+        bool curser_on {true};
         int charactersRenderd = 0;
         c_render(c_settings& settings);
         void flip(std::array<int, 4> rect);
+        void move_cursor(int x, int y);
     };
 
     class c_event_bus{

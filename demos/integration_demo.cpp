@@ -9,16 +9,17 @@
 #include <vector>
 #include <deque>
 #include <chrono>
+#include <format>
 #include "../src/core/utils/logging.h"
 #include "../include/tuilib.h"
 
 using namespace std;
 
-class Scroll{
+class Events{
     Surface surf;
     std::deque<std::array<std::string, 3>> logs;
 public:
-    Scroll(Surface s): surf(std::move(s)){
+    Events(Surface s): surf(std::move(s)){
         surf.fill_bg(0, 0, 0, 100);
         surf.fill_fg(0xbf, 0xc1, 0xc8);
         surf.register_func([this](Event e) {return events(e);});
@@ -221,7 +222,9 @@ class Main{
     double fps {60.0};
     
     string debug_format_str = 
-R"(Debug Screen
+R"(Debug Screen:
+Tuilib v2.x Demo
+
 Run Time: {RUN_TIME:7}s 
 
 FPS: {FPS:7}
@@ -238,7 +241,7 @@ Terminal Height: {THEIGHT:3}
 Total Cells: {TOTAL_CELLS:5}
 )";
     Debug debug_surf;
-    Scroll scroll;
+    Events scroll;
     bool debug_is_shown {false};
     unordered_map<string, string> values;
 
@@ -248,7 +251,7 @@ Total Cells: {TOTAL_CELLS:5}
     array<int, 2> surf2_offset = {20, 12};
     Surface surf2;
     Clock clock;
-    string surf2_text = "Terrminal User Interface\nbuilt by Soren Mile";
+    string surf2_text = "Terminal User Interface Library\nbuilt by Soren Mile";
 
     bool events(Event e){
         unordered_map<std::string, array<int, 2>> text_dirs {
