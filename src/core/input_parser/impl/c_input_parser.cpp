@@ -1,12 +1,11 @@
 #include "../c_input_parser.h"
-#include "../../core/utils/logging.h"
-#include "core/core.h"
+#include "../../utils/logging.h"
+#include "../../utils/utils.h"
+#include "core/core_types.h"
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
 #include <ostream>
-#include <poll.h>
-#include <stdexcept>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -23,7 +22,7 @@ using namespace core;
 
 enum class KEY_TYPES: uint8_t{
 #define TYPE(name, value) name = value,
-#include "../../../data/key_types.def"
+#include "../../../../data/key_types.def"
 #undef TYPE
 };
 
@@ -342,71 +341,7 @@ static size_t parseInput(string& buffer, State& s, Data& d, Context& c){
     }
     return idx;
 }
-static int checkstdin(int timeout_ms){
-    struct pollfd stdin_fd = {0, POLLIN, 0};
-    int code = poll(&stdin_fd, 1, timeout_ms);
-    if (code == -1){
-        throw invalid_argument{"Error: poll raised error " + to_string(errno) + "."};
-    }
-    else if (code == 0){
-        return 0;
-    }
-    if (!(stdin_fd.revents & POLLIN)){
-        throw invalid_argument{"Error: poll raised error " + to_string(errno) + "."};
-    } else {
-        return 1;
-    }
-}
-static int getDataSize(){
-    int size;
-    ioctl(0, FIONREAD, &size);
-    return size;
-}
-
-static string getData(){
-    int dataSize = 4096;
-    if (dataSize){
-        char buff[4096];
-        int ammont = read(0, buff, dataSize);
-        if (ammont == -1){
-            return "";
-        }
-        return string(buff, ammont);
-    }
-    return "";
-}
-static string m_getCap(const char* name){
-        char* s = tigetstr(name);
-        if (s == (char*)-1 || s == nullptr) return {};
-        return std::string(s);
-}
-
-void d_default_input::m_setRawMode() {
-    tcgetattr(STDIN_FILENO, &m_old);
-    termios t = m_old;
-    t.c_lflag &= ~(ICANON | ECHO | ISIG | IEXTEN );
-    t.c_iflag &= ~(ICRNL | INLCR | IGNCR | IXON | ISTRIP | BRKINT | PARMRK | IGNBRK);
-    t.c_cc[VMIN] = 1;
-    t.c_cc[VTIME] = 0;
-    tcsetattr(STDIN_FILENO, TCSANOW, &t);
-    // set to application cursor mode.
-    int err = 0;
-    if (setupterm(nullptr, STDOUT_FILENO, &err) != 0) {
-        logger::critical("[Input] error in setupterm " + to_string(err));
-        throw std::invalid_argument{"[Input] error in setupterm " + to_string(err)};
-    }
-
-    std::string smkx = m_getCap("smkx");
-    std::string rmkx = m_getCap("rmkx");
-    if (!smkx.empty()) putp(const_cast<char*>(smkx.c_str()));
-}
-void d_default_input::m_restoreMode() {
-    tcsetattr(STDIN_FILENO, TCSANOW, &m_old);
-    // reset from application cursor mode.
-    const std::string rmkx = m_getCap("rmkx");
-    if (!rmkx.empty()) putp(rmkx.c_str());
-}
-void d_default_input::m_fillDb(){
+void c_input_parser::m_fill_context(){
     if (m_cont.csi_map.empty() && m_cont.ss3_map.empty()){
 #define KEY(name, id, type, param, last_byte)\
         if (type == static_cast<uint8_t>(KEY_TYPES::CSI)){\
@@ -422,25 +357,21 @@ void d_default_input::m_fillDb(){
             logger::debug("Adding CTRL key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + to_string(last_byte));\
             m_cont.ctrl_map[static_cast<char>(last_byte)] = pair<Key, int>(Key::name, param);\
         }
-#include "../../../data/keys.def"
+#include "../../../../data/keys.def"
 #undef KEY
     }
 }
 
-vector<Event> d_default_input::d_getEvents(int timeout_ms){
+vector<Event> c_input_parser::wait_events(int timeout_ms){
     m_events.clear();
-    if (!checkstdin(timeout_ms)){
-        return m_events;
+    m_buff += m_settings.driver.poll_read_func(timeout_ms);
+    if (!m_buff.empty()){
+        size_t idx = parseInput(m_buff, m_state, m_data, m_cont);
+        m_buff.erase(m_buff.begin(), m_buff.begin() + idx);
     }
-    m_buff += getData();
-    size_t idx = parseInput(m_buff, m_state, m_data, m_cont);
-    m_buff.erase(m_buff.begin(), m_buff.begin() + idx);
     return m_events;
 }
-d_default_input::d_default_input(): m_data(m_events){
-    m_setRawMode();
-    m_fillDb();
-}
-d_default_input::~d_default_input(){
-    m_restoreMode();
+
+c_input_parser::c_input_parser(c_settings& settings): m_data(m_events), m_settings(settings){
+    m_fill_context();
 }

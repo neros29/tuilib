@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 #include <variant>
-#include "../core.h"
+#include "../core_types.h"
 
 using namespace std;
 using namespace core;

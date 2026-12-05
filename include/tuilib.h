@@ -112,53 +112,40 @@ public:
 
 class TuiLib{
 private:
-    drivers::d_render* m_renderDriver;
-    drivers::d_input* m_inputDriver;
-    core::c_surfaces m_surfaces;
-    bool m_isSurfaceSorted;
-    void m_sortSurfaces();
-
-    int m_index = 0;
-    core::c_render m_screen;
-    core::c_event_bus m_evetBus;
-
-    // clock stuff.
-    using clock = std::chrono::high_resolution_clock;
-    using duration = std::chrono::duration<double>;
-
-    clock::time_point last_frame_time;
-    double smoothed_fps = 0.0;
-    double alpha; 
-    bool first_frame = true;
-
-    void m_clock_tick(std::function<void(int)> sleep, int target_delta);
+    core::c_engine engine;
 public:
-    int skipedFrames = 0;
-    TuiLib();
-    ~TuiLib();
-
-    double get_fps() const;
-
     int amontOfSurfaces(){
-        return m_surfaces.size();
+        return engine.amontOfSurfaces();
     }
     int amontOfCharacters(){
-        return m_screen.getSize()[0] * m_screen.getSize()[1];
+        return engine.amontOfCharacters();
     }
     /**
      * @brief Clean up terminal state, must run before exiting. Is run in TuiLib::~TuiLib
      */
-    void cleanup();
+    void cleanup(){
+        engine.cleanup();
+    }
     /**
      * @brief Add a new surface object to the engine, returns the Surface object.
      * @return the newly created Surface object.
      */
-    Surface addSurface(std::array<size_t, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1);
+    Surface addSurface(std::array<size_t, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1){
+        return Surface(engine.addSurface(size, offset, ch, z));
+    }
     /**
      * @brief Update the screen and wait for input. Takes in the amount of milliseconds to wait for input.
      */
-    void renderTick();
-    void inputTick(int wait_input_ms = -1);
-    std::array<size_t, 2> getScreenSize();
-    int charactersRendered();
+    void renderTick(){
+        engine.renderTick();
+    }
+    void inputTick(int wait_input_ms = -1){
+        engine.inputTick(wait_input_ms);
+    }
+    std::array<size_t, 2> getScreenSize(){
+        return engine.getScreenSize();
+    }
+    int charactersRendered(){
+        return engine.charactersRendered();
+    }
 };

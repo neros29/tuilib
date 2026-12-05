@@ -1,56 +1,67 @@
-#include <vector>
-#include <unordered_map>
+#pragma once
 #include "../../../include/tuilib_types.h"
+#include "../core_types.h"
+#include <unordered_map>
+#include <vector>
 
 namespace d_default_input_internals {
-    enum State : uint8_t{
-        Ground = 0,
-        Utf8 = 1,
-        Esc = 2,
-        Csi = 3,
-        Ss3 = 4,
-        String = 5,
-        Paste = 6,
+    enum State : uint8_t {
+      Ground = 0,
+      Utf8 = 1,
+      Esc = 2,
+      Csi = 3,
+      Ss3 = 4,
+      String = 5,
+      Paste = 6,
     };
 
     struct Context {
-        std::unordered_map<char, std::pair<Key, int>> ctrl_map {};
-        std::unordered_map<char, Key> ss3_map {};
-        std::unordered_map<long long, Key> csi_map {};
+      std::unordered_map<char, std::pair<Key, int>> ctrl_map{};
+      std::unordered_map<char, Key> ss3_map{};
+      std::unordered_map<long long, Key> csi_map{};
     };
-    struct Data{
-        bool exit {false};
+    struct Data {
+      bool exit{false};
 
-        Event event{Kind::Text, modifers::none, "", Key::NONE};
+      Event event{Kind::Text, modifers::none, "", Key::NONE};
 
-        std::vector<Event>& events;
+      std::vector<Event> &events;
 
-        Data(std::vector<Event>& i_events): events(i_events){}
-        void clear(){
-            event = Event{Kind::Text, modifers::none, "", Key::NONE};
-        }
-        bool has_data(){
-                return (event.kind == Kind::Text && event.text.size() > 0) || (event.kind == Kind::Key && event.key != Key::NONE) || (event.kind == Kind::Paste && event.text.size() > 0);
-        }
-        void push(){
-            events.push_back(event);
-            clear();
-        }
+      Data(std::vector<Event> &i_events) : events(i_events) {}
+      void clear() { event = Event{Kind::Text, modifers::none, "", Key::NONE}; }
+      bool has_data() {
+        return (event.kind == Kind::Text && event.text.size() > 0) ||
+               (event.kind == Kind::Key && event.key != Key::NONE) ||
+               (event.kind == Kind::Paste && event.text.size() > 0);
+      }
+      void push() {
+        events.push_back(event);
+        clear();
+      }
     };
-    char parse_csi_data(std::string_view s, std::vector<int>& results);
+    char parse_csi_data(std::string_view s, std::vector<int> &results);
     long long make_key(int i, char c);
-    size_t csi(std::string_view m_buff, State& state, Data& data, Context& cont, size_t index);
-    size_t paste(std::string_view m_buff, State& state, Data& data, Context& cont, size_t index);
-    size_t ss3(std::string_view m_buff, State& state, Data& data, Context& cont, size_t index);
-    size_t utf8(std::string_view m_buff, State& state, Data& data, Context& cont, size_t index);
-    size_t ground(std::string_view m_buff, State& state, Data& data, Context& cont, size_t index);
+    size_t csi(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);
+    size_t paste(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);
+    size_t ss3(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);
+    size_t utf8(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);
+    size_t ground(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);
 
-}
+} 
 
-namespace core{
-    class c_input_parser{
-    private:
-    public:
-        std::vector<Event> wait_events(int wait_ms);
-    };
-}
+namespace core {
+class c_input_parser {
+private:
+  c_settings &m_settings;
+  d_default_input_internals::Context m_cont;
+  d_default_input_internals::Data m_data;
+  d_default_input_internals::State m_state;
+  std::string m_buff;
+  std::vector<Event> m_events;
+
+public:
+  c_input_parser(c_settings &settings);
+  std::vector<Event> wait_events(int wait_ms);
+  void m_fill_context();
+};
+} // namespace core

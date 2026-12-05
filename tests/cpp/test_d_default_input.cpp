@@ -1,8 +1,7 @@
 #include <cstddef>
 #include <gtest/gtest.h>
 #include <vector>
-#include "../../src/drivers/d_default_input.h"
-#include "core/core.h"
+#include "../../src/core/input_parser/c_input_parser.h"
 
 
 using namespace d_default_input_internals;

@@ -1,4 +1,4 @@
-#include "../core.h"
+#include "../utils.h"
 #include <utf8proc.h>
 
 using namespace std;

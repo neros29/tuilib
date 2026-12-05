@@ -1,8 +1,9 @@
 #include "drivers.h"
+#include "../core/core_types.h"
 #include <fstream>
 
 namespace drivers {
-    class d_default_render : public drivers::d_render{
+    class d_default_render{
         std::ofstream m_file;
         std::array<size_t, 2> m_size;
         core::c_cell m_last_cell;
@@ -67,10 +68,10 @@ namespace drivers {
         d_default_render(){
             m_file.open("/dev/tty");
         };
-        ~d_default_render() override {
+        ~d_default_render(){
             m_file.close();
         };
-        void d_draw(int x, int y, const core::c_cell& cell) override {
+        void d_draw(int x, int y, const core::c_cell& cell){
             if (cell.get_flags() & core::flags::PLACEHOLDER){
                 return;
             }
@@ -87,17 +88,17 @@ namespace drivers {
             }
             m_last_cords = {x, y};
         };
-        void d_startFrame() override {
+        void d_startFrame(){
             m_file << "\x1b[?25l";
             m_last_cell = core::c_cell();
         }
-        void d_endFrame() override {
+        void d_endFrame(){
             m_file << "\x1b[0m";
             m_file <<"\x1b[?25h";
             m_file << "\x1b[" << m_size[1] + 1 << ";" << m_size[0] + 1 << "H";
             m_file.flush();
         }
-        std::array<size_t, 2> d_getWinSize() override {
+        std::array<size_t, 2> d_getWinSize(){
             struct winsize ws = {(struct winsize){0,0,0,0}};
             ioctl(0, TIOCGWINSZ, &ws);
             if (m_size[0] != ws.ws_col || m_size[1] != ws.ws_row){

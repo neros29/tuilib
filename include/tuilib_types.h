@@ -2,10 +2,6 @@
 #include <cstdint>
 #include <string>
 
-namespace drivers {
-    class d_render;
-    class d_input;
-}
 namespace styles{
     constexpr uint16_t NONE =          0;
     constexpr uint16_t BOLD =          1 << 0;
@@ -40,12 +36,14 @@ inline bool operator&(modifers lhs, modifers rhs) {
         static_cast<uint8_t>(lhs) & static_cast<uint8_t>(rhs)
     );
 }
+
 enum class Key : uint32_t{
 #define U_KEY(name, id, text) name = id,
 #include "../data/unique_keys.def"
 #undef U_KEY
 };
-enum class Kind: uint8_t { Key, Text, Paste };
+enum class Kind: uint8_t { Key, Text, Paste, Resize};
+
 struct Event{
     Kind kind;
     modifers modifer;

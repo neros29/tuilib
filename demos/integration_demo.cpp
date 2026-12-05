@@ -347,7 +347,7 @@ public:
                 values["TFPS"] = to_string(fps);
                 values["RUN_TIME"] = to_string(chrono::duration_cast<chrono::milliseconds>(frame_start - start).count() / 1000.0);
                 values["FRAMES_RENDERED"] = to_string(frame_count);
-                values["FRAMES_SKIPPED"] = to_string(tui.skipedFrames);
+                values["FRAMES_SKIPPED"] = to_string(0);
                 values["SURFACES"] = to_string(tui.amontOfSurfaces());
                 values["THEIGHT"] = to_string(tui.getScreenSize()[1]);
                 values["TWIDTH"] = to_string(tui.getScreenSize()[0]);

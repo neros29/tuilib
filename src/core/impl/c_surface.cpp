@@ -2,7 +2,7 @@
 #include <string>
 #include <vector>
 #include <sys/ioctl.h>
-#include "../core.h"
+#include "../core_types.h"
 #include <cassert>
 
 using namespace std;

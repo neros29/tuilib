@@ -1,5 +1,5 @@
 #pragma once
-#include "../core/core.h"
+#include "../core/utils/logging.h"
 #include <array>
 #include <cstddef>
 #include <functional>
@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include <poll.h>
 #include <termios.h>
+#include <term.h>
 #include <stdexcept>
 #include <csignal>
 #include <atomic>
@@ -16,14 +17,16 @@
 
 namespace drivers {
     inline std::atomic<bool> resize {true};
-    class d_render{
-    public:
-        virtual ~d_render(){};
-        virtual void d_draw(int x, int y, const core::c_cell& cell) = 0;
-        virtual void d_startFrame() = 0;
-        virtual void d_endFrame() = 0;
-        virtual std::array<size_t, 2> d_getWinSize() = 0;
+    namespace setup_flags {
+        constexpr uint16_t ALL = 0xffff;
+    }
+
+    struct driver_contex {
+        uint16_t setup_flag = setup_flags::ALL;
+        std::string input_path = "/dev/stdin";
+        std::string ouput_path = "/dev/stdout";
     };
+
     enum class color_types : uint8_t {
         FULL = 0
     };
@@ -39,17 +42,23 @@ namespace drivers {
         driver_options driver_opts;
     };
     class default_driver_factory{
+        struct termios m_old;
+
         std::string m_stdin_path;
         std::string m_stdout_path;
+
         int m_stdin_fd;
         int m_stdout_fd;
-        driver d_context;
+
+        driver context;
+        driver_contex m_d_context;
 
         std::string m_poll_read(int timeout_ms){
             struct pollfd pfd = {m_stdin_fd, POLLIN, 0};
             int code = poll(&pfd, 1, timeout_ms);
             if (code == -1){
-                throw std::invalid_argument{"Error: poll raised error " + std::to_string(errno) + "."};
+                logger::warn("Error: poll raised error " + std::to_string(errno) + ".");
+                return "";
             }
             else if (code == 0){
                 return "";
@@ -88,20 +97,61 @@ namespace drivers {
             return {ws.ws_col, ws.ws_row};
         }
 
+
+        static std::string m_getCap(const char* name){
+                char* s = tigetstr(name);
+                if (s == (char*)-1 || s == nullptr) return {};
+                return std::string(s);
+        }
+
+        void m_setup() {
+            tcgetattr(m_stdin_fd, &m_old);
+            if (m_d_context.setup_flag == setup_flags::ALL){
+                termios t = m_old;
+                t.c_lflag &= ~(ICANON | ECHO | ISIG | IEXTEN );
+                t.c_iflag &= ~(ICRNL | INLCR | IGNCR | IXON | ISTRIP | BRKINT | PARMRK | IGNBRK);
+                t.c_cc[VMIN] = 1;
+                t.c_cc[VTIME] = 0;
+                tcsetattr(m_stdin_fd, TCSANOW, &t);
+                // set to application cursor mode.
+                int err = 0;
+                if (setupterm(nullptr, m_stdout_fd, &err) != 0) {
+                    logger::critical("[Input] error in setupterm " + std::to_string(err));
+                    throw std::invalid_argument{"[Input] error in setupterm " + std::to_string(err)};
+                }
+
+                std::string smkx = m_getCap("smkx");
+                std::string rmkx = m_getCap("rmkx");
+                if (!smkx.empty()) putp(const_cast<char*>(smkx.c_str()));
+            } else {
+                logger::warn("No terminal setup run, this may lead to wired behavior");
+            }
+        }
+        void m_destory() {
+            tcsetattr(m_stdin_fd, TCSANOW, &m_old);
+            // reset from application cursor mode.
+            const std::string rmkx = m_getCap("rmkx");
+            if (!rmkx.empty()) putp(rmkx.c_str());
+        }
     public:
         ~default_driver_factory(){
-            close(m_stdin_fd);
-            close(m_stdout_fd);
+            cleanup();
         }
-        default_driver_factory(std::string stdin_path = "/dev/stdin", std::string stdout_path = "/dev/stdout"): m_stdin_path(stdin_path), m_stdout_path(stdout_path),
-            d_context{
+        default_driver_factory(driver_contex d): 
+            m_stdin_path(d.input_path), 
+            m_stdout_path(d.ouput_path),
+            context{
                 .read_func = [this](){return m_read();},
                 .poll_read_func = [this](int x){return m_poll_read(x);},
                 .write_func = [this](std::string_view x){return m_write(x);},
                 .was_resize_func = [this](){return m_was_resize();},
                 .get_size_func = [this](){return m_get_size();},
-        }
+            }, 
+            m_d_context(d)
         {
+            setup();
+        }
+        void setup(){
             m_stdin_fd = open(m_stdin_path.c_str(), O_RDONLY);
             m_stdout_fd = open(m_stdout_path.c_str(), O_WRONLY);
 
@@ -113,11 +163,17 @@ namespace drivers {
             if (sigaction(SIGWINCH, &sa, nullptr) == -1) {
                 throw std::runtime_error("something went wrong with signal handling.");
             }
-        }
 
+            m_setup();
+        }
+        void cleanup(){
+            m_destory();
+            close(m_stdin_fd);
+            close(m_stdout_fd);
+        }
         driver& build_context(){
-            d_context.driver_opts.color_type = color_types::FULL;
-            return d_context;
+            context.driver_opts.color_type = color_types::FULL;
+            return context;
         }
 
     };
