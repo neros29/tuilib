@@ -1,7 +1,9 @@
+#include <array>
 #include <cstddef>
 #include <gtest/gtest.h>
 #include <vector>
 #include "../../src/core/input_parser/c_input_parser.h"
+#include "tuilib_types.h"
 
 
 using namespace d_default_input_internals;
@@ -127,6 +129,28 @@ TEST_F(ParserPartsTestFixture, csiPaste){
     size_t idx = csi("[200~", state, data, context, 0);
     EXPECT_EQ(state, State::Paste);
     EXPECT_EQ(idx, 5);
+}
+// csi mouse input
+TEST_F(ParserPartsTestFixture, csiMouseStanerd){
+    state = State::Csi;
+    size_t idx = csi("[<0;5;10m", state, data, context, 0);
+    EXPECT_EQ(state, State::Ground);
+    EXPECT_EQ(idx, 9);
+    Event c{Kind::Key, modifers::none, "", Key::LEFT_MOUSE, Type::Local, {-1, -1}, KeyState::Released};
+    EXPECT_EQ(data.event, c);
+    std::array<int, 2> expected {5, 10};
+    EXPECT_EQ(data.mouse_cords, expected);
+}
+
+TEST_F(ParserPartsTestFixture, csiMousePresesed){
+    state = State::Csi;
+    size_t idx = csi("[<35;5;10M", state, data, context, 0);
+    EXPECT_EQ(state, State::Ground);
+    EXPECT_EQ(idx, 10);
+    Event c{Kind::Key, modifers::none, "", Key::MOUSE_CURSOR_MOVE, Type::Local, {-1, -1}, KeyState::Pressed};
+    EXPECT_EQ(data.event, c);
+    std::array<int, 2> expected {5, 10};
+    EXPECT_EQ(data.mouse_cords, expected);
 }
 
 // Testing paste

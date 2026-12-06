@@ -16,14 +16,14 @@ inline void cheakVariables(const array<size_t, 2>& size, const string& ch){
         throw invalid_argument{"Defutlt Character must not be empty"};
     }
 }
-c_surface::c_surface(array<size_t, 2> size, string ch, int z, array<int, 2> offset, int id):z(z), r_cords{offset[0], offset[1]}, size{size[0], size[1]}, id(id){
+c_surface::c_surface(array<size_t, 2> size, string ch, int z, array<int, 2> offset, int id):z(z), offset{offset[0], offset[1]}, size{size[0], size[1]}, id(id){
     cheakVariables(size, ch);
     defulat_ch = ch;
     c_cell chr;
     chr.set_ch(ch);
     surface.assign(size[0]*size[1], chr);
 }
-c_surface::c_surface(array<size_t, 2> size, string ch, int z, array<int, 2> offset):z(z), r_cords{offset[0], offset[1]}, size{size[0], size[1]}{
+c_surface::c_surface(array<size_t, 2> size, string ch, int z, array<int, 2> offset):z(z), offset{offset[0], offset[1]}, size{size[0], size[1]}{
     cheakVariables(size, ch);
     defulat_ch = ch;
     c_cell chr;
@@ -55,7 +55,7 @@ bool c_surface::operator==(const c_surface& surf) const{
     if (surface != surf.surface){
         result = false;
     }
-    if (r_cords != surf.r_cords){
+    if (offset != surf.offset){
         result = false;
     }
     if (size != surf.size){

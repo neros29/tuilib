@@ -9,7 +9,6 @@
 #include <vector>
 #include <deque>
 #include <chrono>
-#include <format>
 #include "../src/core/utils/logging.h"
 #include "../include/tuilib.h"
 
@@ -239,6 +238,8 @@ Total Surfaces: {SURFACES:3}
 Terminal Width: {TWIDTH:4}
 Terminal Height: {THEIGHT:3}
 Total Cells: {TOTAL_CELLS:5}
+
+Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
 )";
     Debug debug_surf;
     Events scroll;
@@ -249,9 +250,13 @@ Total Cells: {TOTAL_CELLS:5}
     string surf1_text = "Unicode test.\nそれん\nソレン";
 
     array<int, 2> surf2_offset = {20, 12};
+    array<int, 2> clicked = {-1, -1};
     Surface surf2;
     Clock clock;
     string surf2_text = "Terminal User Interface Library\nbuilt by Soren Mile";
+
+    bool draging = {false};
+    std::array<int, 2> dragging_offset;
 
     bool events(Event e){
         unordered_map<std::string, array<int, 2>> text_dirs {
@@ -265,6 +270,8 @@ Total Cells: {TOTAL_CELLS:5}
             {Key::DOWN,  {0, 1}},
             {Key::LEFT, {-2, 0}},
             {Key::RIGHT,  {2, 0}},
+            {Key::MOUSE_SCROLL_DOWN, {0, 1}},
+            {Key::MOUSE_SCROLL_UP, {0, -1}},
         };
         bool results = false;
         if (e.key == Key::K_D){
@@ -275,6 +282,23 @@ Total Cells: {TOTAL_CELLS:5}
         if (e.key == Key::K_Q){
             running = false;
             results = true;
+        }
+        if (e.key == Key::LEFT_MOUSE && e.state == KeyState::Released){
+            clicked = e.mouse_cords;
+        }
+        if (draging){
+            surf2_offset = {e.mouse_cords[0] - dragging_offset[0], e.mouse_cords[1] - dragging_offset[1]};
+        }
+        if (e.key == Key::RIGHT_MOUSE && e.state == KeyState::Released){
+            draging = false;
+        }
+        if (e.key == Key::RIGHT_MOUSE && e.state == KeyState::Pressed){
+            if (e.mouse_cords[0] >= surf2.get_offset()[0] && e.mouse_cords[0] <= surf2.get_offset()[0] + surf2.get_size()[0]){
+                if (e.mouse_cords[1] >= surf2.get_offset()[1] && e.mouse_cords[1] <= surf2.get_offset()[1] + surf2.get_size()[1]){
+                    dragging_offset = surf2.get_mouse_pos();
+                    draging = true;
+                }
+            }
         }
         if (e.kind == Kind::Text){
             if (e.text == "c"){
@@ -311,7 +335,7 @@ Total Cells: {TOTAL_CELLS:5}
 public:
     Main(): 
         tui(),
-        event(tui.addSurface({0, 0}, {0, 0}, " ", 1000)),
+        event(tui.addSurface({tui.getScreenSize()[0], tui.getScreenSize()[1]}, {0, 0}, " ", 1000)),
         debug_surf(tui.addSurface({(tui.getScreenSize()[0] / 3) * 2, tui.getScreenSize()[1]}, {static_cast<int>(-tui.getScreenSize()[0]), static_cast<int>(-tui.getScreenSize()[1])}, " ", 100), debug_format_str),
         scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{static_cast<int>(-tui.getScreenSize()[0]), static_cast<int>(-tui.getScreenSize()[1])}, " ", 100000)),
         surf1(tui.addSurface({40, 10}, {20, 22}, " ", 70)),
@@ -354,6 +378,8 @@ public:
                 values["THEIGHT"] = to_string(tui.getScreenSize()[1]);
                 values["TWIDTH"] = to_string(tui.getScreenSize()[0]);
                 values["TOTAL_CELLS"] = to_string(tui.getScreenSize()[0] * tui.getScreenSize()[1]);
+                values["MOUSE_X"] = to_string(clicked[0]);
+                values["MOUSE_Y"] = to_string(clicked[1]);
 
             }
             draw();

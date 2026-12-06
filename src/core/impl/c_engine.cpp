@@ -20,7 +20,7 @@ c_surface* c_engine::addSurface(array<size_t, 2> size,  array<int, 2> offset, st
 c_engine::c_engine():
     m_evetBus(m_settings), 
     df(drivers::driver_contex{
-        .setup_flag = drivers::setup_flags::STANDARD | drivers::setup_flags::APPLICATION,
+        .setup_flag = drivers::setup_flags::STANDARD | drivers::setup_flags::APPLICATION | drivers::setup_flags::MOUSE_ALL_MOVEMENT,
         .input_path = "/dev/stdin",
         .ouput_path = "/dev/stdout",
     }), 
@@ -58,17 +58,18 @@ void c_engine::renderTick(){
     }
 }
 void c_engine::inputTick(int waitinput_ms){
-    std::vector<Event> events = m_inputp.wait_events(waitinput_ms);
+    c_events results = m_inputp.wait_events(waitinput_ms);
     if (m_settings.driver.was_resize_func()){
         std::array<size_t, 2> new_size = m_settings.driver.get_size_func();
         m_draw_rect[2] = static_cast<int>(new_size[0]);
         m_draw_rect[3] = static_cast<int>(new_size[1]);
-        events.push_back(Event {
+        results.events.push_back(Event {
                 .kind = Kind::Resize,
-                .text = "RESIZE" // nice to be able to see in debug screen.
+                .text = "RESIZE", // nice to be able to see in debug screen.
+                .type = Type::Global,
                 });
     }
-    m_evetBus.distribute(events);
+    m_evetBus.distribute(results);
 }
 
 array<size_t, 2> c_engine::getScreenSize(){

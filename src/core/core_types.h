@@ -2,6 +2,7 @@
 #include "../../include/tuilib_types.h"
 #include "../drivers/drivers.h"
 #include <array>
+#include <cstddef>
 #include <vector>
 #include <functional>
 #include <deque>
@@ -72,6 +73,7 @@ namespace core {
         bool operator == (const c_cell& ch) const;
         bool operator != (const c_cell& ch) const;
     };
+
     class c_surface {
     public:
         int id;
@@ -81,7 +83,10 @@ namespace core {
         int z{0};
         bool m_dirty = true;
         std::array<size_t, 2> size;
-        std::array<int, 2> r_cords;
+        std::array<int, 2> offset;
+
+        std::array<int, 2> mouse_cords = {-1, -1};
+
         std::string defulat_ch = {" "};
 
         std::unordered_map<std::string, bool> events;
@@ -128,6 +133,13 @@ namespace core {
         SurfaceIterator begin();
         SurfaceIterator end();
     };
+
+    struct c_events{
+        std::array<int, 2> focus = {-1, -1};
+        std::array<int, 2> mouse_cords = {-1, -1};
+        std::vector<Event>& events;
+    };
+    
     struct c_settings {
         drivers::driver& driver;
         c_surfaces& surfaces;

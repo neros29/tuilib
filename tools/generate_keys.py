@@ -117,6 +117,17 @@ def add_key(name, CO_byte):
         used_CO.append(CO_byte)
         keys.append({'name': name, 'type': 'CTRL', 'end_byte': CO_byte})
 
+def add_simple(name):
+    keys.append({"name": name, 'type': 'NONE'})
+
+add_simple("LEFT_MOUSE")
+add_simple("RIGHT_MOUSE")
+add_simple("MIDDLE_MOUSE")
+add_simple("MOUSE_1")
+add_simple("MOUSE_2")
+add_simple("MOUSE_SCROLL_DOWN")
+add_simple("MOUSE_SCROLL_UP")
+add_simple("MOUSE_CURSOR_MOVE")
 
 keys.append({"name": 'NONE', 'id': 0, 'type': 'NONE'})
 add_ss3_and_csi('UP', 1, 'A')

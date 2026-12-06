@@ -3,6 +3,7 @@
 #include "../core_types.h"
 #include <unordered_map>
 #include <vector>
+#include <array>
 
 namespace d_default_input_internals {
     enum State : uint8_t {
@@ -26,6 +27,7 @@ namespace d_default_input_internals {
       Event event{Kind::Text, modifers::none, "", Key::NONE};
 
       std::vector<Event> &events;
+      std::array<int, 2> mouse_cords = {-1, -1};
 
       Data(std::vector<Event> &i_events) : events(i_events) {}
       void clear() { event = Event{Kind::Text, modifers::none, "", Key::NONE}; }
@@ -50,18 +52,18 @@ namespace d_default_input_internals {
 } 
 
 namespace core {
-class c_input_parser {
-private:
-  c_settings &m_settings;
-  d_default_input_internals::Context m_cont;
-  d_default_input_internals::Data m_data;
-  d_default_input_internals::State m_state;
-  std::string m_buff;
-  std::vector<Event> m_events;
+    class c_input_parser {
+    private:
+      c_settings &m_settings;
+      d_default_input_internals::Context m_cont;
+      d_default_input_internals::Data m_data;
+      d_default_input_internals::State m_state;
+      std::string m_buff;
+      std::vector<Event> m_events;
 
-public:
-  c_input_parser(c_settings &settings);
-  std::vector<Event> wait_events(int wait_ms);
-  void m_fill_context();
-};
-} // namespace core
+    public:
+      c_input_parser(c_settings &settings);
+      c_events wait_events(int wait_ms);
+      void m_fill_context();
+    };
+} 

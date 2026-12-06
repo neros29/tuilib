@@ -101,6 +101,10 @@ public:
     void set_z(int z);
     int get_z() const;
 
+    std::array<int, 2> get_mouse_pos() const{
+        return m_is->mouse_cords;
+    }
+
     void set_offset(int x, int y);
     std::array<int, 2> get_offset() const;
     

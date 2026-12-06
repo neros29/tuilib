@@ -125,8 +125,8 @@ void c_render::m_render(){
             c_cell& newCell = m_screen[i];
             newCell.clear();
             for (c_surface& surf: m_settings.surfaces){ // m_sortIndex is from highest z to lowest z
-                int r_x = x - surf.r_cords[0];
-                int r_y = y - surf.r_cords[1];
+                int r_x = x - surf.offset[0];
+                int r_y = y - surf.offset[1];
                 if (r_x < surf.size[0] && r_y < surf.size[1]){
                     if (r_x >= 0 && r_y >= 0){
                         int index = surf.size[0] * r_y + r_x;

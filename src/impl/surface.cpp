@@ -89,13 +89,13 @@ array<size_t, 2> Surface::get_size() const {
 }
 array<int, 2> Surface::get_offset() const {
     assert(m_is != nullptr);
-    return m_is->r_cords;
+    return m_is->offset;
 }
 void Surface::set_offset(int x, int y) {
-    if (x != m_is->r_cords[0] || y != m_is->r_cords[1]) {
+    if (x != m_is->offset[0] || y != m_is->offset[1]) {
         m_is->m_dirty = true;
-        m_is->r_cords[0] = x;
-        m_is->r_cords[1] = y;
+        m_is->offset[0] = x;
+        m_is->offset[1] = y;
     }
 }
 

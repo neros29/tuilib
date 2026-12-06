@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -43,12 +44,17 @@ enum class Key : uint32_t{
 #undef U_KEY
 };
 enum class Kind: uint8_t { Key, Text, Paste, Resize};
+enum class Type: uint8_t { Local, Global};
+enum class KeyState: uint8_t { Pressed, Released};
 
 struct Event{
     Kind kind;
     modifers modifer;
     std::string text;
     Key key;
+    Type type = Type::Local;
+    std::array<int, 2> mouse_cords {-1, -1};
+    KeyState state = KeyState::Pressed;
     bool operator==(Event e) const{
         return kind == e.kind && modifer == e.modifer && key == e.key && text == e.text;
     };

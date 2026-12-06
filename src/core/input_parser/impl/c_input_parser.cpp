@@ -2,6 +2,7 @@
 #include "../../utils/logging.h"
 #include "../../utils/utils.h"
 #include "core/core_types.h"
+#include "tuilib_types.h"
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -206,15 +207,68 @@ size_t d_default_input_internals::ss3(string_view m_buff, State& state, Data& da
 }
 size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& data, Context& cont, size_t index){ 
     vector<int> results;
+    char private_marker = '\0';
+    size_t start_i = index + 1;
     for (size_t i = index + 1; i < m_buff.size(); i++){
         const char& ch  = m_buff[i];
-        if (0x40 <= ch && ch <= 0x7E){
-            char end_ch = parse_csi_data(m_buff.substr(index + 1, i - index), results);
+        if (0x3C <= ch && ch <= 0x3F){
+            private_marker = ch;
+            start_i = i + 1;
+        }
+        else if (0x40 <= ch && ch <= 0x7E){
+            char end_ch = parse_csi_data(m_buff.substr(start_i, (i + 1) - start_i), results);
             if (end_ch == '\0'){
                 logger::error("Invalid csi data.");
                 dump_debug(m_buff, state, data, index, "Invalid csi data.", "csi");
                 return m_buff.size();
             }
+            if (end_ch == 'Z'){
+                data.event.kind = Kind::Key;
+                data.event.key = Key::TAB;
+                data.event.modifer = data.event.modifer | modifers::shift;
+                state = State::Ground;
+                return i + 1;
+            }
+            if (private_marker == '<' && results.size() == 3){
+                data.mouse_cords = {results[1], results[2]};
+                data.event.kind = Kind::Key;
+                if (end_ch == 'm'){
+                    data.event.state = KeyState::Released;
+                }
+                else if (end_ch == 'M'){
+                    data.event.state = KeyState::Pressed;
+                }
+                switch (results[0]){
+                    case 0: 
+                        data.event.key = Key::LEFT_MOUSE; 
+                        break;
+                    case 1:
+                        data.event.key = Key::MIDDLE_MOUSE; 
+                        break;
+                    case 2:
+                        data.event.key = Key::RIGHT_MOUSE; 
+                        break;
+
+                    case 64:
+                        data.event.key = Key::MOUSE_SCROLL_UP;
+                        break;
+                    case 65:
+                        data.event.key = Key::MOUSE_SCROLL_DOWN;
+                        break;
+
+                    case 128:
+                        data.event.key = Key::MOUSE_1;
+                        break;
+                    case 129:
+                        data.event.key = Key::MOUSE_2;
+                        break;
+                    default:
+                        data.event.key = Key::MOUSE_CURSOR_MOVE;
+                }
+                state = State::Ground;
+                return i + 1;
+            }
+
             int param = 1;
             int modifer = 0;
             if (results.size() >= 1){
@@ -233,7 +287,13 @@ size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& da
                 data.event.key = it->second;
                 data.event.modifer = data.event.modifer | static_cast<modifers>(modifer);
             } else {
-                logger::warn("CSI End Byte '" + string(1, end_ch) + "' With param '" + to_string(param) + "' Is not in table.");
+                std::string values;
+                for (int p : results){
+                    values += ", " ;
+                    values += to_string(p);
+                }
+                dump_debug(m_buff, state, data, index, " unknown csi", "csi");
+                logger::warn("CSI End Byte '" + string(1, end_ch) + "' With params '" + values + "' And private marker " + to_string(private_marker) + " is unknown");
             }
             state = State::Ground;
             return i + 1;
@@ -362,14 +422,17 @@ void c_input_parser::m_fill_context(){
     }
 }
 
-vector<Event> c_input_parser::wait_events(int timeout_ms){
+c_events c_input_parser::wait_events(int timeout_ms){
     m_events.clear();
     m_buff += m_settings.driver.poll_read_func(timeout_ms);
     if (!m_buff.empty()){
         size_t idx = parseInput(m_buff, m_state, m_data, m_cont);
         m_buff.erase(m_buff.begin(), m_buff.begin() + idx);
     }
-    return m_events;
+    return c_events {
+        .mouse_cords = m_data.mouse_cords,
+        .events = m_events,
+    };
 }
 
 c_input_parser::c_input_parser(c_settings& settings): m_data(m_events), m_settings(settings){

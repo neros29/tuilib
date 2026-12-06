@@ -21,10 +21,11 @@ namespace drivers {
         constexpr uint16_t ALL = 0xffff;
         constexpr uint16_t APPLICATION = 1 << 0;
         constexpr uint16_t STANDARD = 0x1 << 1 ;
+        constexpr uint16_t MOUSE_CLICKS_ONLY = 0x1 << 2 ;
+        constexpr uint16_t MOUSE_ALL_MOVEMENT = 0x1 << 3 ;
     }
-
     struct driver_contex {
-        uint16_t setup_flag = setup_flags::ALL;
+        uint16_t setup_flag = setup_flags::STANDARD | setup_flags::APPLICATION;
         std::string input_path = "/dev/stdin";
         std::string ouput_path = "/dev/stdout";
     };
@@ -115,6 +116,16 @@ namespace drivers {
             if (m_d_context.setup_flag & setup_flags::APPLICATION){
                 m_write("\x1b[?1049h");
             }
+
+            if (m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT) {
+                m_write("\x1b[?1003h");
+            }
+            else if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY){
+                m_write("\x1b[?1000h");
+            } 
+            if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT){
+                m_write("\x1b[?1006h");
+            }
             if (m_d_context.setup_flag & setup_flags::STANDARD){
                 termios t = m_old;
                 t.c_lflag &= ~(ICANON | ECHO | ISIG | IEXTEN );
@@ -141,8 +152,18 @@ namespace drivers {
             // reset from application cursor mode.
             const std::string rmkx = m_getCap("rmkx");
             if (!rmkx.empty()) putp(rmkx.c_str());
+
             if (m_d_context.setup_flag & setup_flags::APPLICATION){
                 m_write("\x1b[?1049l");
+            }
+            if (m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT) {
+                m_write("\x1b[?1003l");
+            }
+            else if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY){
+                m_write("\x1b[?1000l");
+            } 
+            if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT){
+                m_write("\x1b[?1006l");
             }
         }
     public:

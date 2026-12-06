@@ -47,7 +47,7 @@ namespace core{
     public:
         c_event_bus(c_settings& settings);
         ~c_event_bus();
-        void distribute(std::vector<Event>& events);
+        void distribute(c_events& events);
     };
 
     class c_engine{
