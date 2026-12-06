@@ -23,7 +23,7 @@ public:
         surf.fill_fg(0xbf, 0xc1, 0xc8);
         surf.register_func([this](Event e) {return events(e);});
     }
-    void update(){ // TODO This needs to be way more efficient
+    void update(){
         int y = 0;
         for (std::array<std::string, 3>& line : logs){
             std::string_view header = "EVENT: ";
@@ -373,7 +373,7 @@ public:
                 values["TFPS"] = to_string(fps);
                 values["RUN_TIME"] = to_string(chrono::duration_cast<chrono::milliseconds>(frame_start - start).count() / 1000.0);
                 values["FRAMES_RENDERED"] = to_string(frame_count);
-                values["FRAMES_SKIPPED"] = to_string(0);
+                values["FRAMES_SKIPPED"] = to_string(tui.skipedFrames());
                 values["SURFACES"] = to_string(tui.amontOfSurfaces());
                 values["THEIGHT"] = to_string(tui.getScreenSize()[1]);
                 values["TWIDTH"] = to_string(tui.getScreenSize()[0]);

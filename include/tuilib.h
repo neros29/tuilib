@@ -152,4 +152,7 @@ public:
     int charactersRendered(){
         return engine.charactersRendered();
     }
+    int skipedFrames(){
+        return engine.skipedFrames;
+    }
 };

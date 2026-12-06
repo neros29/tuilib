@@ -23,6 +23,7 @@ namespace drivers {
         constexpr uint16_t STANDARD = 0x1 << 1 ;
         constexpr uint16_t MOUSE_CLICKS_ONLY = 0x1 << 2 ;
         constexpr uint16_t MOUSE_ALL_MOVEMENT = 0x1 << 3 ;
+        constexpr uint16_t KITTY_INPUT_1 = 0x1 << 4 ;
     }
     struct driver_contex {
         uint16_t setup_flag = setup_flags::STANDARD | setup_flags::APPLICATION;
@@ -126,6 +127,9 @@ namespace drivers {
             if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT){
                 m_write("\x1b[?1006h");
             }
+            if (m_d_context.setup_flag & setup_flags::KITTY_INPUT_1){
+                m_write("\x1b[>1u");
+            }
             if (m_d_context.setup_flag & setup_flags::STANDARD){
                 termios t = m_old;
                 t.c_lflag &= ~(ICANON | ECHO | ISIG | IEXTEN );
@@ -164,6 +168,9 @@ namespace drivers {
             } 
             if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT){
                 m_write("\x1b[?1006l");
+            }
+            if (m_d_context.setup_flag & setup_flags::KITTY_INPUT_1){
+                m_write("\x1b[<u");
             }
         }
     public:

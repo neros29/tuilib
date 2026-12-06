@@ -20,7 +20,7 @@ c_surface* c_engine::addSurface(array<size_t, 2> size,  array<int, 2> offset, st
 c_engine::c_engine():
     m_evetBus(m_settings), 
     df(drivers::driver_contex{
-        .setup_flag = drivers::setup_flags::STANDARD | drivers::setup_flags::APPLICATION | drivers::setup_flags::MOUSE_ALL_MOVEMENT,
+        .setup_flag = drivers::setup_flags::STANDARD | drivers::setup_flags::APPLICATION | drivers::setup_flags::MOUSE_ALL_MOVEMENT | drivers::setup_flags::KITTY_INPUT_1,
         .input_path = "/dev/stdin",
         .ouput_path = "/dev/stdout",
     }), 
@@ -43,9 +43,9 @@ void c_engine::cleanup(){
     df.cleanup();
 }
 void c_engine::renderTick(){
-    static bool isDirty;
+    bool isDirty;
     m_surfaces.sort();
-    for (c_surface& surf: m_surfaces){// NOTE: I think this is currently doing nothing.
+    for (c_surface& surf: m_surfaces){
         if (surf.cheakDirty()){
             isDirty = true;
         }

@@ -84,17 +84,6 @@ def creat_key(key: dict):
 clear()
 creat_types()
 keys = []
-import string
-printable = string.printable.replace('\r', '').replace('\n', '').replace('\t', '').replace('\x0b', '').replace('\x0c', '').replace(' ', '')
-keys.append({"name": 'SPACE', 'id': ord(' '), "type": 'ASCII'})
-for char in printable:
-    char = char.lower()
-    ascii_val = ord(char)
-    if char.isalnum():
-        name = f"K_{char.upper()}"
-    else:
-        name = f"K_0x{ascii_val:02X}"
-    keys.append({"name": name, "id": ord(char), "type": 'ASCII'})
 
 def add_csi(name: str, param: int, end_byte: str):
     keys.append({'name': name, 'type': 'CSI', 'parameter': param, 'end_byte': end_byte})
@@ -119,6 +108,20 @@ def add_key(name, CO_byte):
 
 def add_simple(name):
     keys.append({"name": name, 'type': 'NONE'})
+
+import string
+printable = string.printable.replace('\r', '').replace('\n', '').replace('\t', '').replace('\x0b', '').replace('\x0c', '').replace(' ', '')
+keys.append({"name": 'SPACE', 'id': ord(' '), "type": 'ASCII'})
+add_csi("SPACE", ord(' '), 'u')
+for char in printable:
+    char = char.lower()
+    ascii_val = ord(char)
+    if char.isalnum():
+        name = f"K_{char.upper()}"
+    else:
+        name = f"K_0x{ascii_val:02X}"
+    keys.append({"name": name, "id": ord(char), "type": 'ASCII'})
+    add_csi(name, ord(char), 'u')
 
 add_simple("LEFT_MOUSE")
 add_simple("RIGHT_MOUSE")
@@ -150,9 +153,9 @@ add_csi('INSERT', 2, '~')
 # | Delete | `CSI 3 ~` |
 add_csi('DELETE', 3, '~')
 # | PageUp | `CSI 5 ~` |
-add_csi('PAGEUP', 5, '~')
+add_csi('PAGE_UP', 5, '~')
 # | PageDown | `CSI 6 ~` |
-add_csi('PAGEDOWN', 6, '~')
+add_csi('PAGE_DOWN', 6, '~')
 
 # | F1-F4 | `SS3 P` `SS3 Q` `SS3 R` `SS3 S` | `CSI 11 ~` ... `CSI 14 ~` | `CSI [ A` ... `CSI [ D` |
 for i in range(1, 5):
@@ -170,42 +173,6 @@ for i in range(11, 13):
     add_csi(f'F{i}', (23 - 11) + i, '~')
 # | F13-F20 | `CSI 25 ~` `26` `28` `29` `31` `32` `33` `34` (VT220 style) | same | same |
 
-# ========== CONTROL KEYS ===============
-# Dec Hex Name  Usual key
-#   0 00  NUL   Ctrl+Space, Ctrl+@, Ctrl+2
-#   1 01  SOH   Ctrl+A
-#   2 02        Ctrl+B
-#   3 03  ETX   Ctrl+C
-#   4 04  EOT   Ctrl+D
-#   5 05        Ctrl+E
-#   6 06        Ctrl+F
-#   7 07  BEL   Ctrl+G
-#   8 08  BS    Ctrl+H  (also Backspace on some terminals)
-#   9 09  HT    Tab, Ctrl+I
-#  10 0A  LF    Ctrl+J  (also Enter if ICRNL is on)
-#  11 0B        Ctrl+K
-#  12 0C        Ctrl+L
-#  13 0D  CR    Enter, Ctrl+M
-#  14 0E        Ctrl+N
-#  15 0F        Ctrl+O
-#  16 10        Ctrl+P
-#  17 11  DC1   Ctrl+Q  (XON, swallowed if IXON on)
-#  18 12        Ctrl+R
-#  19 13  DC3   Ctrl+S  (XOFF, swallowed if IXON on)
-#  20 14        Ctrl+T
-#  21 15        Ctrl+U
-#  22 16        Ctrl+V
-#  23 17        Ctrl+W
-#  24 18  CAN   Ctrl+X
-#  25 19        Ctrl+Y
-#  26 1A  SUB   Ctrl+Z
-#  27 1B  ESC   Escape, Ctrl+[, Ctrl+3
-#  28 1C        Ctrl+\, Ctrl+4
-#  29 1D        Ctrl+], Ctrl+5
-#  30 1E        Ctrl+^, Ctrl+6
-#  31 1F        Ctrl+_, Ctrl+/ (on many terminals), Ctrl+7
-# 127 7F  DEL   Backspace (the usual default), Ctrl+?, Ctrl+8
-
 add_key('BACKSPACE', chr(0x7f))
 add_key('BACKSPACE', chr(0x08))
 add_key('TAB', chr(0x09))
@@ -216,5 +183,125 @@ for ch in "abcdefghijklmnopqrstuvwxyz":
     add_ctrl(f'K_{ch.upper()}', chr(ord(ch) & 0x1F))
 for num, ch in enumerate("4567"):
     add_ctrl(f'K_{ch.upper()}', chr(num + 0x1C))
+
+# Kitty support
+	
+add_csi("ESCAPE", 27, 'u')
+add_csi("ENTER", 13, 'u')
+add_csi("TAB", 9, 'u')
+add_csi("BACKSPACE", 127, 'u')
+add_csi("INSERT", 2, '~')
+add_csi("DELETE", 3, '~')
+add_csi("LEFT", 1, 'D')
+add_csi("RIGHT", 1, 'C')
+add_csi("UP", 1, 'A')
+add_csi("DOWN", 1, 'B')
+add_csi("PAGE_UP", 5, '~')
+add_csi("PAGE_DOWN", 6, '~')
+add_csi("HOME", 1, 'H')
+add_csi("HOME", 7, '~')   
+add_csi("END", 1, 'F')
+add_csi("END", 8, '~')   
+add_csi("CAPS_LOCK", 57358, 'u')
+add_csi("SCROLL_LOCK", 57359, 'u')
+add_csi("NUM_LOCK", 57360, 'u')
+add_csi("PRINT_SCREEN", 57361, 'u')
+add_csi("PAUSE", 57362, 'u')
+add_csi("MENU", 57363, 'u')
+add_csi("F1", 1, 'P')
+add_csi("F1", 11, '~')   
+add_csi("F2", 1, 'Q')
+add_csi("F2", 12, '~')   
+add_csi("F3", 13, '~')
+add_csi("F4", 1, 'S')
+add_csi("F4", 14, '~')   
+add_csi("F5", 15, '~')
+add_csi("F6", 17, '~')
+add_csi("F7", 18, '~')
+add_csi("F8", 19, '~')
+add_csi("F9", 20, '~')
+add_csi("F10", 21, '~')
+add_csi("F11", 23, '~')
+add_csi("F12", 24, '~')
+add_csi("F13", 57376, 'u')
+add_csi("F14", 57377, 'u')
+add_csi("F15", 57378, 'u')
+add_csi("F16", 57379, 'u')
+add_csi("F17", 57380, 'u')
+add_csi("F18", 57381, 'u')
+add_csi("F19", 57382, 'u')
+add_csi("F20", 57383, 'u')
+add_csi("F21", 57384, 'u')
+add_csi("F22", 57385, 'u')
+add_csi("F23", 57386, 'u')
+add_csi("F24", 57387, 'u')
+add_csi("F25", 57388, 'u')
+add_csi("F26", 57389, 'u')
+add_csi("F27", 57390, 'u')
+add_csi("F28", 57391, 'u')
+add_csi("F29", 57392, 'u')
+add_csi("F30", 57393, 'u')
+add_csi("F31", 57394, 'u')
+add_csi("F32", 57395, 'u')
+add_csi("F33", 57396, 'u')
+add_csi("F34", 57397, 'u')
+add_csi("F35", 57398, 'u')
+add_csi("KP_0", 57399, 'u')
+add_csi("KP_1", 57400, 'u')
+add_csi("KP_2", 57401, 'u')
+add_csi("KP_3", 57402, 'u')
+add_csi("KP_4", 57403, 'u')
+add_csi("KP_5", 57404, 'u')
+add_csi("KP_6", 57405, 'u')
+add_csi("KP_7", 57406, 'u')
+add_csi("KP_8", 57407, 'u')
+add_csi("KP_9", 57408, 'u')
+add_csi("KP_DECIMAL", 57409, 'u')
+add_csi("KP_DIVIDE", 57410, 'u')
+add_csi("KP_MULTIPLY", 57411, 'u')
+add_csi("KP_SUBTRACT", 57412, 'u')
+add_csi("KP_ADD", 57413, 'u')
+add_csi("KP_ENTER", 57414, 'u')
+add_csi("KP_EQUAL", 57415, 'u')
+add_csi("KP_SEPARATOR", 57416, 'u')
+add_csi("KP_LEFT", 57417, 'u')
+add_csi("KP_RIGHT", 57418, 'u')
+add_csi("KP_UP", 57419, 'u')
+add_csi("KP_DOWN", 57420, 'u')
+add_csi("KP_PAGE_UP", 57421, 'u')
+add_csi("KP_PAGE_DOWN", 57422, 'u')
+add_csi("KP_HOME", 57423, 'u')
+add_csi("KP_END", 57424, 'u')
+add_csi("KP_INSERT", 57425, 'u')
+add_csi("KP_DELETE", 57426, 'u')
+add_csi("KP_BEGIN", 1, 'E')
+add_csi("KP_BEGIN", 57427, '~')  
+add_csi("MEDIA_PLAY", 57428, 'u')
+add_csi("MEDIA_PAUSE", 57429, 'u')
+add_csi("MEDIA_PLAY_PAUSE", 57430, 'u')
+add_csi("MEDIA_REVERSE", 57431, 'u')
+add_csi("MEDIA_STOP", 57432, 'u')
+add_csi("MEDIA_FAST_FORWARD", 57433, 'u')
+add_csi("MEDIA_REWIND", 57434, 'u')
+add_csi("MEDIA_TRACK_NEXT", 57435, 'u')
+add_csi("MEDIA_TRACK_PREVIOUS", 57436, 'u')
+add_csi("MEDIA_RECORD", 57437, 'u')
+add_csi("LOWER_VOLUME", 57438, 'u')
+add_csi("RAISE_VOLUME", 57439, 'u')
+add_csi("MUTE_VOLUME", 57440, 'u')
+add_csi("LEFT_SHIFT", 57441, 'u')
+add_csi("LEFT_CONTROL", 57442, 'u')
+add_csi("LEFT_ALT", 57443, 'u')
+add_csi("LEFT_SUPER", 57444, 'u')
+add_csi("LEFT_HYPER", 57445, 'u')
+add_csi("LEFT_META", 57446, 'u')
+add_csi("RIGHT_SHIFT", 57447, 'u')
+add_csi("RIGHT_CONTROL", 57448, 'u')
+add_csi("RIGHT_ALT", 57449, 'u')
+add_csi("RIGHT_SUPER", 57450, 'u')
+add_csi("RIGHT_HYPER", 57451, 'u')
+add_csi("RIGHT_META", 57452, 'u')
+add_csi("ISO_LEVEL3_SHIFT", 57453, 'u')
+add_csi("ISO_LEVEL5_SHIFT", 57454, 'u')
 
 write_keys(keys)
