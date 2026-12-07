@@ -12,17 +12,9 @@
 #include <termios.h>
 #include <term.h>
 #include <sys/ioctl.h>
+#include <tuilib_types.h>
 
 namespace drivers {
-    namespace setup_flags {
-        constexpr uint16_t APPLICATION = 1 << 0;
-        constexpr uint16_t STANDARD = 0x1 << 1 ;
-        constexpr uint16_t MOUSE_CLICKS_ONLY = 0x1 << 2 ;
-        constexpr uint16_t MOUSE_ALL_MOVEMENT = 0x1 << 3 ;
-        constexpr uint16_t KITTY_INPUT_DECIED = 0x1 << 4 ;
-        constexpr uint16_t FORCE_KITTY_INPUT_1 = 0x1 << 5 ;
-        constexpr uint16_t NORMAL = MOUSE_CLICKS_ONLY | APPLICATION | STANDARD | KITTY_INPUT_DECIED;
-    }
     struct driver_contex {
         uint16_t setup_flag = setup_flags::STANDARD | setup_flags::APPLICATION;
         std::string input_path = "/dev/stdin";

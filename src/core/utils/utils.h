@@ -16,4 +16,5 @@ namespace core_utils{
         return static_cast<uint8_t>(((sa << 8) + (da * (255 - sa))) >> 8);
     }
     std::array<char, 2> parse_csi_data(std::string_view s, std::vector<uint16_t>& results, std::bitset<24>& separators); // for separators a 1 means the separator is a : a 0 means it was a ; so for example 6:5;5:6 the separator  for index 1 would be 1 but for index 3 would be 0 and index 5 would be 1
+    void add_int(std::string& ouput_str, uint16_t value);
 }

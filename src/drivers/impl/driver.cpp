@@ -13,7 +13,7 @@
 using namespace drivers;
 static std::atomic<bool> resize {false};
 
-static void sig_hand(int sig){
+static void sig_hand( [[maybe_unused]] int sig){
     resize = true;
 }
 
@@ -54,7 +54,7 @@ bool default_driver_factory::m_was_resize(){
     return false;
 }
 std::array<size_t, 2> default_driver_factory::m_get_size(){
-    struct winsize ws = {(struct winsize){0,0,0,0}};
+    struct winsize ws = {0,0,0,0};
     ioctl(m_stdin_fd, TIOCGWINSZ, &ws);
     logger::debug("Size changed: " + std::to_string(ws.ws_col) + ", " + std::to_string(ws.ws_row));
     return {ws.ws_col, ws.ws_row};
@@ -73,7 +73,7 @@ bool default_driver_factory::m_cheack_cap(std::string_view seqs, std::array<char
     std::string buffer;
     int trys = 5;
     std::array<std::array<char, 2>, 2> values{{{'\0', '\0'}, {'\0', '\0'} }};
-    int index = 0;
+    size_t index = 0;
     while (trys && index < values.size()){
         buffer += m_poll_read(1);
         int csi_start = -1;
@@ -103,7 +103,6 @@ bool default_driver_factory::m_cheack_cap(std::string_view seqs, std::array<char
 void default_driver_factory::m_decied(){
     logger::debug("Deciding");
     std::vector<uint16_t> results;
-    std::bitset<24> sep;
     if (m_d_context.setup_flag & setup_flags::KITTY_INPUT_DECIED){
         if (m_cheack_cap("\x1b[?u", {'?', 'u'})){
             logger::debug("Exists");
@@ -172,12 +171,12 @@ default_driver_factory::default_driver_factory(driver_contex d):
     m_stdin_path(d.input_path), 
     m_stdout_path(d.ouput_path),
     context{
-        .read_func = [this](){return m_read();},
-        .poll_read_func = [this](int x){return m_poll_read(x);},
-        .write_func = [this](std::string_view x){return m_write(x);},
-        .was_resize_func = [this](){return m_was_resize();},
-        .get_size_func = [this](){return m_get_size();},
-    }, 
+        [this](){return m_read();},
+        [this](int x){return m_poll_read(x);},
+        [this](std::string_view x){return m_write(x);},
+        [this](){return m_was_resize();},
+        [this](){return m_get_size();},
+        color_types::FULL}, 
     m_d_context(d)
 {
     setup();

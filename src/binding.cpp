@@ -93,7 +93,7 @@ PYBIND11_MODULE(tuilib, m) {
                std::string ch,
                int z) -> Surface {
                 // Screen::append signature: (size, offset, ch, z)
-                return self.addSurface({static_cast<size_t>(size[0]), static_cast<size_t>(size[1])}, offset, ch, z);
+                return self.addSurface(size, offset, ch, z);
             },
             py::arg("size"),
             py::arg("offset"),

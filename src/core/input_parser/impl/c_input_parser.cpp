@@ -34,6 +34,7 @@ long long d_default_input_internals::make_key(int i, char c) {
 static void dump_debug(string_view m_buff, State& state, Data& data, size_t index, string msg, string func){
     fstream file("logs/debug-dump", ios::app);
     file << "=============" << msg  << "=============" << endl;
+    file << "Function: " << func << endl;;
     file << "BUFF: '" << m_buff << "'" << endl;
     file << "DATA: 'EVENT: Kind = " << to_string(static_cast<uint8_t>(data.event.kind));
     file << " modifers = " << to_string(static_cast<uint8_t>(data.event.modifier));
@@ -97,7 +98,7 @@ size_t d_default_input_internals::ground(string_view m_buff, State& state, Data&
     }
     return m_buff.size();
 }
-static size_t esc(string_view m_buff, State& state, Data& data, Context& cont,  size_t index){ // implement lone escape key detection.
+static size_t esc(string_view m_buff, State& state, Data& data, [[maybe_unused]] Context& cont,  size_t index){ // implement lone escape key detection.
     index += 1;
     if (index >= m_buff.size()){
         data.exit = true;
@@ -133,7 +134,7 @@ static size_t esc(string_view m_buff, State& state, Data& data, Context& cont,  
     }
     return index;
 }
-size_t d_default_input_internals::paste(string_view m_buff, State& state, Data& data, Context& cont, size_t index){
+size_t d_default_input_internals::paste(string_view m_buff, State& state, Data& data, [[maybe_unused]] Context& cont, size_t index){
     std::vector<uint16_t> results;
     std::bitset<24> seps;
     bool was_esc = false;
@@ -225,7 +226,6 @@ size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& da
                     case 2:
                         data.event.key = Key::RIGHT_MOUSE; 
                         break;
-
                     case 64:
                         data.event.key = Key::MOUSE_SCROLL_UP;
                         break;
@@ -279,9 +279,9 @@ size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& da
     data.exit = true;
     return index;
 }
-size_t d_default_input_internals::utf8(string_view m_buff, State& state, Data& data, Context& cont, size_t index){ // TODO make this function work better. Specifically zwj, as well as end of string cases.
+size_t d_default_input_internals::utf8(string_view m_buff, State& state, Data& data, [[maybe_unused]] Context& cont, size_t index){ // TODO make this function work better. Specifically zwj, as well as end of string cases.
     char first_byte = m_buff[index];
-    int codepoint_len = core_utils::c_utf8_byte_len(first_byte);
+    size_t codepoint_len = core_utils::c_utf8_byte_len(first_byte);
     if (codepoint_len > 4){
         dump_debug(m_buff, state, data, index, "Too long Unicode code point found.", "utf8");
         logger::warn("Too long Unicode code point found.");
@@ -380,20 +380,6 @@ static size_t parseInput(string& buffer, State& s, Data& d, Context& c){
 }
 void c_input_parser::m_fill_context(){
     if (m_cont.csi_map.empty() && m_cont.ss3_map.empty()){
-// #define KEY(name, id, type, param, last_byte)\
-//         if (type == static_cast<uint8_t>(KEY_TYPES::CSI)){\
-//             long long key = make_key(param, static_cast<char>(last_byte));\
-//             logger::debug("Adding CSI key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + string(1, static_cast<char>(last_byte)) + " Key is: " + to_string(key));\
-//             m_cont.csi_map[key] = Key::name;\
-//         }\
-//         else if (type == static_cast<uint8_t>(KEY_TYPES::SS3)){\
-//             m_cont.ss3_map[static_cast<char>(last_byte)] = Key::name;\
-//             logger::debug("Adding SS3 key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + string(1, static_cast<char>(last_byte)));\
-//         }\
-//         else if (type == static_cast<uint8_t>(KEY_TYPES::CTRL)){\
-//             logger::debug("Adding CTRL key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + to_string(last_byte));\
-//             m_cont.ctrl_map[static_cast<char>(last_byte)] = pair<Key, int>(Key::name, param);\
-//         }
 #define KEY(name, id, type, param, last_byte)\
         if (type == static_cast<uint8_t>(KEY_TYPES::CSI)){\
             long long key = make_key(param, static_cast<char>(last_byte));\
@@ -417,12 +403,9 @@ c_events c_input_parser::wait_events(int timeout_ms){
         size_t idx = parseInput(m_buff, m_state, m_data, m_cont);
         m_buff.erase(m_buff.begin(), m_buff.begin() + idx);
     }
-    return c_events {
-        .mouse_cords = m_data.mouse_cords,
-        .events = m_events,
-    };
+    return c_events {m_data.mouse_cords,  m_events};
 }
 
-c_input_parser::c_input_parser(c_settings& settings): m_data(m_events), m_settings(settings){
+c_input_parser::c_input_parser(c_settings& settings): m_settings(settings), m_data(m_events){
     m_fill_context();
 }

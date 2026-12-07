@@ -27,14 +27,14 @@ public:
         int y = 0;
         for (std::array<std::string, 3>& line : logs){
             std::string_view header = "EVENT: ";
-            surf.drawRect({0, static_cast<size_t>(y)}, {header.size(), static_cast<size_t>(y) + 1}, header);
+            surf.drawRect({0, y}, {static_cast<int>(header.size()), y + 1}, header);
 
             int size = (surf.get_size()[0] - header.size()) / 3;
 
-            for (int i = 0; i < line.size(); i ++){
-                size_t start = header.size() + i * size;
-                size_t end = start + (header.size() + (i  + 1) * size);
-                surf.drawRect({start, static_cast<size_t>(y)}, {end, static_cast<size_t>(y) + 1}, line[i]);
+            for (size_t i = 0; i < line.size(); i ++){
+                int start = header.size() + i * size;
+                int end = start + (header.size() + (i  + 1) * size);
+                surf.drawRect({start, y}, {end, y + 1}, line[i]);
             }
             y += 1;
         }
@@ -45,7 +45,7 @@ public:
         line[1] = "Mod: " + to_string(static_cast<uint8_t>(e.modifier));
         line[2] = "Text: '" + e.text  +  "'";
         logs.push_back(line);
-        if (logs.size() > surf.get_size()[1]){
+        if (logs.size() > static_cast<size_t>(surf.get_size()[1])){
             logs.pop_front();
         }
         update();
@@ -77,7 +77,7 @@ public:
         if (length == -1){
             length = text.size();
         }
-        for (int i = 0; i <= length; i ++){
+        for (size_t i = 0; i <= static_cast<size_t>(length); i ++){
             if (i < text.size()){
                 surf[i + start].set_ch(string{text[i]});
             } else {
@@ -187,7 +187,7 @@ private:
     bool first_frame = true;
 
 public:
-    Clock(double target_fps, double smoothing_alpha) : last_frame_time(clock::now()), target_delta(1.0 / target_fps), alpha(smoothing_alpha){}
+    Clock(double target_fps, double smoothing_alpha) : last_frame_time(clock::now()), alpha(smoothing_alpha), target_delta(1.0 / target_fps){}
     void tick(function<void(int)> sleep_func) {
         auto now = clock::now();
         duration delta = now - last_frame_time;
@@ -334,10 +334,10 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
     }
 public:
     Main(): 
-        tui(),
+        tui({-1, 15, -1, -1}, "/dev/stdin", "/dev/tty", 0, drivers::setup_flags::NORMAL & ~drivers::setup_flags::APPLICATION),
         event(tui.addSurface({tui.getScreenSize()[0], tui.getScreenSize()[1]}, {0, 0}, " ", 1000)),
-        debug_surf(tui.addSurface({(tui.getScreenSize()[0] / 3) * 2, tui.getScreenSize()[1]}, {static_cast<int>(-tui.getScreenSize()[0]), static_cast<int>(-tui.getScreenSize()[1])}, " ", 100), debug_format_str),
-        scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{static_cast<int>(-tui.getScreenSize()[0]), static_cast<int>(-tui.getScreenSize()[1])}, " ", 100000)),
+        debug_surf(tui.addSurface({(tui.getScreenSize()[0] / 3) * 2, tui.getScreenSize()[1]}, {-tui.getScreenSize()[0],-tui.getScreenSize()[1]}, " ", 100), debug_format_str),
+        scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{-tui.getScreenSize()[0], -tui.getScreenSize()[1]}, " ", 100000)),
         surf1(tui.addSurface({40, 10}, {20, 22}, " ", 70)),
         surf2(tui.addSurface({40, 10}, surf2_offset, " ", 80)),
         clock(fps, 0.02)

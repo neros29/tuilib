@@ -10,7 +10,7 @@ using namespace std;
 
 int core_utils::c_utf8_byte_len(unsigned char firstByte) {
     // Check the value of the first byte to determine the sequence length
-    if (firstByte >= 0x00 && firstByte <= 0x7F) {
+    if (firstByte <= 0x7F) {
         // 0xxxxxxx: 1 byte
         return 1;
     } else if (firstByte >= 0xC2 && firstByte <= 0xDF) {
@@ -59,10 +59,8 @@ std::array<char, 2> core_utils::parse_csi_data(std::string_view s, std::vector<u
     results.clear();
     separators.reset();
     uint32_t value = 0;
-    size_t counter;
     bool has_diget = false;
     char private_marker = '\0';
-    int i = 0;
     for (const char ch : s){
         if (results.size() >= 24){ // this is what ghostty sets as maximum CSI param length.
             break;
@@ -91,7 +89,23 @@ std::array<char, 2> core_utils::parse_csi_data(std::string_view s, std::vector<u
         } else {
             break;
         }
-        i ++;
     }
     return {'\0', '\0'};
+}
+
+void core_utils::add_int(std::string& output_str, uint16_t value){
+    if (value == 0) {
+        output_str.push_back('0');
+        return;
+    }
+    char digets[5] = "\0\0\0\0";
+    int i = 0;
+    while (value > 0){
+        digets[i] = (value % 10) + '0';
+        value /= 10;
+        i ++;
+    }
+    while (i > 0){
+        output_str.push_back(digets[--i]);
+    }
 }

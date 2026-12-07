@@ -3,7 +3,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <chrono>
 #include <functional>
 #include "tuilib_types.h"
 
@@ -110,14 +109,16 @@ public:
     
     void extend_size(std::string direction, int amount);
 
-    std::array<size_t, 2> get_size() const; 
-    void drawRect(std::array<size_t, 2> top_l, std::array<size_t, 2> bottom_r, std::string_view str, std::array<int, 3> fg = {-1, -1, -1}, std::array<int, 3> bg = {-1, -1, -1}, int s = -1);
+    std::array<int, 2> get_size() const; 
+    void drawRect(std::array<int, 2> top_l, std::array<int, 2> bottom_r, std::string_view str, std::array<int, 3> fg = {-1, -1, -1}, std::array<int, 3> bg = {-1, -1, -1}, int s = -1);
 };
 
 class TuiLib{
 private:
     core::c_engine engine;
 public:
+    TuiLib(std::array<int, 4> draw_rect = {-1, -1, -1, -1}, std::string input_str = "/dev/stdin", std::string ouput_str = "/dev/stdout", uint16_t engine_flags = 0, uint16_t driver_flags = drivers::setup_flags::NORMAL): engine(input_str, ouput_str, draw_rect, engine_flags, driver_flags){
+    }
     int amontOfSurfaces(){
         return engine.amontOfSurfaces();
     }
@@ -125,7 +126,7 @@ public:
         return engine.amontOfCharacters();
     }
     /**
-     * @brief Clean up terminal state, must run before exiting. Is run in TuiLib::~TuiLib
+     * @brief Clean up terminal state, must run before exiting. Is run in c_engine::~c_engine
      */
     void cleanup(){
         engine.cleanup();
@@ -134,8 +135,8 @@ public:
      * @brief Add a new surface object to the engine, returns the Surface object.
      * @return the newly created Surface object.
      */
-    Surface addSurface(std::array<size_t, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1){
-        return Surface(engine.addSurface(size, offset, ch, z));
+    Surface addSurface(std::array<int, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1){
+        return Surface(engine.addSurface({static_cast<size_t>(std::max(0, size[0])), static_cast<size_t>(std::max(0, size[1]))}, offset, ch, z));
     }
     /**
      * @brief Update the screen and wait for input. Takes in the amount of milliseconds to wait for input.
@@ -146,8 +147,9 @@ public:
     void inputTick(int wait_input_ms = -1){
         engine.inputTick(wait_input_ms);
     }
-    std::array<size_t, 2> getScreenSize(){
-        return engine.getScreenSize();
+    std::array<int, 2> getScreenSize(){
+        std::array<size_t, 2> size = engine.getScreenSize();
+        return {static_cast<int>(size[0]), static_cast<int>(size[1])};
     }
     int charactersRendered(){
         return engine.charactersRendered();

@@ -8,6 +8,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # Python setup
 set(TUI_PYTHON_VERSION "3" CACHE STRING "Target Python version")
 message(STATUS "Targeting Python version: ${TUI_PYTHON_VERSION}")
+add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 
 find_package(Python3 ${TUI_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter Development)
 set(pybind11_PYTHON_VERSION ${TUI_PYTHON_VERSION})
@@ -29,8 +30,10 @@ set(TUI_CORE_SOURCES
     src/drivers/impl/driver.cpp
 )
 
+
 # IMPORTANT: You must add the library BEFORE you can set properties on it
 add_library(tui_core STATIC ${TUI_CORE_SOURCES})
+target_compile_features(tui_core PRIVATE cxx_std_17)
 
 # Set include directories (PUBLIC means anyone linking to tui_core gets these)
 target_include_directories(tui_core PUBLIC

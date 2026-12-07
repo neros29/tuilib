@@ -5,7 +5,6 @@
 #include <sys/types.h>
 #include <vector>
 #include <sys/ioctl.h>
-#include <format>
 #include <math.h>
 
 #include "../core.h"
@@ -32,7 +31,8 @@ static void m_genrate(const core::c_cell& ch, std::string& m_buffer){
     static std::string colors[256];
     if (colors[1].empty()){
         for (int i = 0; i <= 255; i++){
-            colors[i] = std::to_string(i) + ";";
+            core_utils::add_int(colors[i], i);
+            colors[i].push_back(';');
         }
     }
     m_buffer.append("\x1b[0;");
@@ -79,7 +79,7 @@ void c_render::m_end_frame(int x, int y){
     if (curser_on){
         m_buff.append("\x1b[?25h");
     }
-    move_cursor(m_draw_rect[0], m_draw_rect[1]);
+    move_cursor(x, y);
     charactersRenderd += m_buff.size();
     m_settings.driver.write_func(m_buff);
 }
@@ -99,14 +99,18 @@ void c_render::m_draw(int x, int y, const core::c_cell& cell){
         }
 }
 void c_render::move_cursor(int x, int y){
-    m_buff += std::format("\x1b[{};{}H", y + 1, x + 1); // convert to 1 indexed terminal coordinates.
+    // m_buff += std::format("\x1b[{};{}H", y + 1, x + 1); // convert to 1 indexed terminal coordinates.
+    m_buff.append("\x1b[");
+    core_utils::add_int(m_buff, y + 1);
+    m_buff.append(";");
+    core_utils::add_int(m_buff, x + 1);
+    m_buff.append("H");
     m_cursor_loc = {x, y};
 }
 void c_render::m_initScreen(std::array<int, 4> rect){
     std::array<int, 2> new_offset = {rect[0], rect[1]};
     std::array<size_t, 2> new_size = {static_cast<size_t>(rect[2]), static_cast<size_t>(rect[3])};
 
-    bool size_change {false};
     if (rect != m_draw_rect){
         c_cell cell;
         cell.set_ch(m_defaultCh);
@@ -127,9 +131,9 @@ void c_render::m_render(){
             for (c_surface& surf: m_settings.surfaces){ // m_sortIndex is from highest z to lowest z
                 int r_x = x - surf.offset[0];
                 int r_y = y - surf.offset[1];
-                if (r_x < surf.size[0] && r_y < surf.size[1]){
-                    if (r_x >= 0 && r_y >= 0){
-                        int index = surf.size[0] * r_y + r_x;
+                if (r_x >= 0 && r_y >= 0){
+                    if (static_cast<size_t>(r_x) < surf.size[0] && static_cast<size_t>(r_y) < surf.size[1]){
+                        size_t index = surf.size[0] * r_y + r_x;
                         const c_cell& currentCell = surf[index];
 
                         if (newCell.is_def("ch") && (!currentCell.is_def("ch")  && currentCell.get_ch() != m_defaultCh)){
@@ -163,7 +167,7 @@ void c_render::flip(std::array<int, 4> rect){
     m_setup_frame();
     c_cell empty_cell;
     empty_cell.set_ch(" ");
-    for (int i = 0; i < m_screen.size(); i++){
+    for (size_t i = 0; i < m_screen.size(); i++){
         int y = i / m_size[0] + m_draw_rect[1];
         int x = i % m_size[0] + m_draw_rect[0];
         if (m_screen[i] != m_lastScreen[i] || m_dirty){

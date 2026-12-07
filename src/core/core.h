@@ -67,10 +67,12 @@ namespace core{
         core::c_event_bus m_evetBus;
 
         std::array<int, 4> m_draw_rect;
+        std::array<int, 4> m_rect_offset;
+        void set_rect(std::array<size_t, 2> size);
 
     public:
         int skipedFrames = 0;
-        c_engine();
+        c_engine(std::string input_str, std::string ouput_str, std::array<int, 4> draw_rect, uint16_t engine_flags, uint16_t driver_flags);
         ~c_engine();
 
         int amontOfSurfaces(){

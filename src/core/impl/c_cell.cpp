@@ -1,4 +1,5 @@
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <new>
 #include <stdexcept>
@@ -10,15 +11,6 @@ using namespace std;
 using namespace core;
 using namespace drivers;
 
-
-static void cheakInput(int r, int g, int b, int a){
-    if (r > 255 || g > 255 || b > 255 || a > 255){
-        throw invalid_argument{"colors must be bettween 0 and 255"};
-    }
-    if (r < 0 || g < 0 || b < 0 || a < 0){
-        throw invalid_argument{"colors must be none negative"};
-    }
-}
 static std::array<uint8_t, 3> m_int2arr(const uint64_t color) {
     return {
         static_cast<uint8_t>((color >> 0)  & 0xff),
@@ -60,7 +52,7 @@ void c_cell::set_ifga(uint8_t a){
 void c_cell::set_ch(std::string_view chi){
     if (chi.size() < 8){
         array<char, 8> data;
-        for (int i = 0; i < 8; i ++){
+        for (size_t i = 0; i < 8; i ++){
             if (i < chi.size()){
                 data[i] = chi[i];
             } else {

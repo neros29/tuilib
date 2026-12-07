@@ -53,3 +53,14 @@ INSTANTIATE_TEST_SUITE_P(
 TEST_P(prase_csi_dataParmTest, Executes_parse_csi_data) {
     RunParserTest(GetParam());
 }
+
+TEST(UtilsTestSuite, add_intStandard){
+    std::string data = "";
+    core_utils::add_int(data, 5);
+    EXPECT_EQ(data, "5");
+}
+TEST(UtilsTestSuite, add_intTwoDigits){
+    std::string data = "";
+    core_utils::add_int(data, 56);
+    EXPECT_EQ(data, "56");
+}

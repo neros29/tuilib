@@ -2,6 +2,7 @@
 #include "../core/utils/utils.h"
 #include <array>
 #include <cassert>
+#include <cstddef>
 #include <cstdlib>
 #include <functional>
 #include <stdexcept>
@@ -82,9 +83,9 @@ int Surface::get_z() const {
     return m_is->z;
 }
 
-array<size_t, 2> Surface::get_size() const {
+array<int, 2> Surface::get_size() const {
     assert(m_is != nullptr);
-    return m_is->size;
+    return {static_cast<int>(m_is->size[0]), static_cast<int>(m_is->size[1])};
 }
 array<int, 2> Surface::get_offset() const {
     assert(m_is != nullptr);
@@ -106,7 +107,7 @@ void Surface::extend_size(string direction, int amount) {
         if (amount > 0){
             m_is->surface.resize(m_is->size[0] * m_is->size[1], chr);
         } else {
-            int ammont_to_erase = std::abs(amount);
+            size_t ammont_to_erase = std::abs(amount);
             if (ammont_to_erase > m_is->size[1]){
                 throw invalid_argument("Size must not be zero.");
             } else {
@@ -119,7 +120,7 @@ void Surface::extend_size(string direction, int amount) {
         if (amount > 0){
             m_is->surface.insert(m_is->surface.begin(), amount * m_is->size[0], chr);
         } else {
-            int ammont_to_erase = std::abs(amount);
+            size_t ammont_to_erase = std::abs(amount);
             if (ammont_to_erase > m_is->size[1]){
                 throw invalid_argument("Size must not be zero.");
             } else {
@@ -134,15 +135,15 @@ void Surface::extend_size(string direction, int amount) {
             left_padding = amount;
         }
         if (amount < 0){
-            if (std::abs(amount) > m_is->size[1]){
+            if (static_cast<size_t>(std::abs(amount)) > m_is->size[1]){
                 throw invalid_argument("Size must not be zero.");
             }
             smaller = 0;
         }
         m_is->size[0] += amount;
         vector<c_cell> new_vec(m_is->size[0] * m_is->size[1], chr);
-        for (int y = 0; y < m_is->size[1] - smaller; y++){
-            for (int x = 0; x < m_is->size[0] - smaller; x++){
+        for (size_t y = 0; y < m_is->size[1] - smaller; y++){
+            for (size_t x = 0; x < m_is->size[0] - smaller; x++){
                 int old_idx = y * (m_is->size[0] - amount) + x;
                 c_cell& ch = m_is->surface[old_idx];
                 if (ch != chr){
@@ -192,7 +193,9 @@ void Surface::extend_size(string direction, int amount) {
 //     m_is->m_dirty = true;
 // }
 
-void Surface::drawRect(std::array<size_t, 2> top_l, std::array<size_t, 2> bottom_r, std::string_view str, std::array<int, 3> fg, std::array<int, 3> bg, int s){
+void Surface::drawRect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, std::string_view str, std::array<int, 3> fg, std::array<int, 3> bg, int s){
+    std::array<size_t, 2> top_l {static_cast<size_t>(top_li[0]), static_cast<size_t>(top_li[1])};
+    std::array<size_t, 2> bottom_r {static_cast<size_t>(bottom_ri[0]), static_cast<size_t>(bottom_ri[1])};
     // create list of lines
     std::vector<std::string_view> str_line;
     size_t start = 0;
@@ -204,8 +207,8 @@ void Surface::drawRect(std::array<size_t, 2> top_l, std::array<size_t, 2> bottom
     }
     str_line.push_back(str.substr(start));
 
-    int width = min(m_is->size[0], bottom_r[0]);
-    int height = min(m_is->size[1], bottom_r[1]);
+    size_t width = min(m_is->size[0], bottom_r[0]);
+    size_t height = min(m_is->size[1], bottom_r[1]);
 
     bool apply_fg {fg[0] >= 0 && fg[1] >= 0 && fg[2] >= 0};
     bool apply_bg {bg[0] >= 0 && bg[1] >= 0 && bg[2] >= 0};
@@ -219,7 +222,7 @@ void Surface::drawRect(std::array<size_t, 2> top_l, std::array<size_t, 2> bottom
             line = "";
         }
         int place_holder = 0;
-        int str_idx = 0;
+        size_t str_idx = 0;
         for (size_t x = top_l[0]; x < width; x ++){
             int idx = y * m_is->size[0] + x;
             c_cell& cell = m_is->surface[idx];

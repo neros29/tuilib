@@ -135,13 +135,14 @@ namespace core {
     };
 
     struct c_events{
-        std::array<int, 2> focus = {-1, -1};
         std::array<int, 2> mouse_cords = {-1, -1};
         std::vector<Event>& events;
+        std::array<int, 2> focus = {-1, -1};
     };
     
     struct c_settings {
         drivers::driver& driver;
         c_surfaces& surfaces;
+        uint16_t engine_flags;
     };
 }
