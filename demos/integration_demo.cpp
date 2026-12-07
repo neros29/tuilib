@@ -42,7 +42,7 @@ public:
     bool events(Event e){
         std::array<std::string, 3> line;
         line[0] = "Key: " + to_string(e.key);
-        line[1] = "Mod: " + to_string(static_cast<uint8_t>(e.modifer));
+        line[1] = "Mod: " + to_string(static_cast<uint8_t>(e.modifier));
         line[2] = "Text: '" + e.text  +  "'";
         logs.push_back(line);
         if (logs.size() > surf.get_size()[1]){
@@ -283,16 +283,16 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
             running = false;
             results = true;
         }
-        if (e.key == Key::LEFT_MOUSE && e.state == KeyState::Released){
+        if (e.key == Key::LEFT_MOUSE && e.state == KeyState::Release){
             clicked = e.mouse_cords;
         }
         if (draging){
             surf2_offset = {e.mouse_cords[0] - dragging_offset[0], e.mouse_cords[1] - dragging_offset[1]};
         }
-        if (e.key == Key::RIGHT_MOUSE && e.state == KeyState::Released){
+        if (e.key == Key::RIGHT_MOUSE && e.state == KeyState::Release){
             draging = false;
         }
-        if (e.key == Key::RIGHT_MOUSE && e.state == KeyState::Pressed){
+        if (e.key == Key::RIGHT_MOUSE && e.state == KeyState::Press){
             if (e.mouse_cords[0] >= surf2.get_offset()[0] && e.mouse_cords[0] <= surf2.get_offset()[0] + surf2.get_size()[0]){
                 if (e.mouse_cords[1] >= surf2.get_offset()[1] && e.mouse_cords[1] <= surf2.get_offset()[1] + surf2.get_size()[1]){
                     dragging_offset = surf2.get_mouse_pos();
@@ -302,7 +302,7 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
         }
         if (e.kind == Kind::Text){
             if (e.text == "c"){
-                if (e.modifer & modifers::ctrl){
+                if (e.modifier & KeyModifiers::CTRL){
                     running = false;
                     results = true;
                 }

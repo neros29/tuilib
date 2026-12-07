@@ -24,13 +24,13 @@ namespace d_default_input_internals {
     struct Data {
       bool exit{false};
 
-      Event event{Kind::Text, modifers::none, "", Key::NONE};
+      Event event{Kind::Text, KeyModifiers::NONE, "", Key::NONE};
 
       std::vector<Event> &events;
       std::array<int, 2> mouse_cords = {-1, -1};
 
       Data(std::vector<Event> &i_events) : events(i_events) {}
-      void clear() { event = Event{Kind::Text, modifers::none, "", Key::NONE}; }
+      void clear() { event = Event{Kind::Text, KeyModifiers::NONE, "", Key::NONE}; }
       bool has_data() {
         return (event.kind == Kind::Text && event.text.size() > 0) ||
                (event.kind == Kind::Key && event.key != Key::NONE) ||

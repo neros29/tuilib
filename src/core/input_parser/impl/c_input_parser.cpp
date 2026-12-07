@@ -35,7 +35,7 @@ static void dump_debug(string_view m_buff, State& state, Data& data, size_t inde
     file << "=============" << msg  << "=============" << endl;
     file << "BUFF: '" << m_buff << "'" << endl;
     file << "DATA: 'EVENT: Kind = " << to_string(static_cast<uint8_t>(data.event.kind));
-    file << " modifers = " << to_string(static_cast<uint8_t>(data.event.modifer));
+    file << " modifers = " << to_string(static_cast<uint8_t>(data.event.modifier));
     file << " text = '" << data.event.text << "'";
     file << " Key = " << to_string(static_cast<uint8_t>(data.event.key));
     file << endl;
@@ -79,7 +79,7 @@ size_t d_default_input_internals::ground(string_view m_buff, State& state, Data&
             if (data.has_data()){
                 data.push(); // Push since multiple ASCII in a row are separate events.
             } 
-            if (data.event.modifer != modifers::none){
+            if (data.event.modifier != KeyModifiers::NONE){
                 data.event.kind = Kind::Key;
                 data.event.key = static_cast<Key>(ch);
             } else {
@@ -106,7 +106,7 @@ size_t d_default_input_internals::ground(string_view m_buff, State& state, Data&
             }
             pair<Key, int> key = cont.ctrl_map[ch];
             data.event.key = key.first;
-            data.event.modifer = data.event.modifer | static_cast<modifers>(key.second);
+            data.event.modifier = data.event.modifier | static_cast<KeyModifiers>(key.second);
             data.event.kind = Kind::Key;
             continue;
         }
@@ -153,7 +153,7 @@ static size_t esc(string_view m_buff, State& state, Data& data, Context& cont,  
             state = State::String; 
             break;
         default:
-            data.event.modifer = modifers::alt | data.event.modifer;
+            data.event.modifier = KeyModifiers::ALT | data.event.modifier;
             state = State::Ground;
             return index;
     }
@@ -176,7 +176,7 @@ size_t d_default_input_internals::paste(string_view m_buff, State& state, Data& 
             if (results.size() == 1 && last_byte == '~' && results[0] == 201){
                 data.event.kind = Kind::Paste;
                 data.event.text = m_buff.substr(index, (csi_start - 2) - index); // subtract two to remove the \x1b[
-                data.event.modifer = modifers::none;
+                data.event.modifier = KeyModifiers::NONE;
                 state = State::Ground;
                 return i;
             }
@@ -225,7 +225,7 @@ size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& da
             if (end_ch == 'Z'){
                 data.event.kind = Kind::Key;
                 data.event.key = Key::TAB;
-                data.event.modifer = data.event.modifer | modifers::shift;
+                data.event.modifier = data.event.modifier | KeyModifiers::NONE;
                 state = State::Ground;
                 return i + 1;
             }
@@ -233,10 +233,10 @@ size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& da
                 data.mouse_cords = {results[1], results[2]};
                 data.event.kind = Kind::Key;
                 if (end_ch == 'm'){
-                    data.event.state = KeyState::Released;
+                    data.event.state = KeyState::Release;
                 }
                 else if (end_ch == 'M'){
-                    data.event.state = KeyState::Pressed;
+                    data.event.state = KeyState::Press;
                 }
                 switch (results[0]){
                     case 0: 
@@ -285,7 +285,7 @@ size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& da
             if (it != cont.csi_map.end()){
                 data.event.kind = Kind::Key;
                 data.event.key = it->second;
-                data.event.modifer = data.event.modifer | static_cast<modifers>(modifer);
+                data.event.modifier = data.event.modifier | static_cast<KeyModifiers>(modifer);
             } else {
                 std::string values;
                 for (int p : results){

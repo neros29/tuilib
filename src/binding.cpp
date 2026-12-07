@@ -112,7 +112,7 @@ PYBIND11_MODULE(tuilib, m) {
         .def_property_readonly("kind", [](Event& self){return static_cast<int>(self.kind);})
     	.def_property_readonly("text", [](Event& self){return self.text;})
     	.def_property_readonly("key", [](Event& self){return static_cast<int>(self.key);})
-    	.def_property_readonly("modifer", [](Event& self){return static_cast<int>(self.modifer);});
+    	.def_property_readonly("modifer", [](Event& self){return static_cast<int>(self.modifier);});
     // -----------------
     // Label (safe wrapper)
     // -----------------

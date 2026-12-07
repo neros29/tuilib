@@ -28,7 +28,7 @@ protected:
             {'~', Key::INSERT},
         };
         context.ctrl_map = {
-            {'\x1', {Key::K_A, static_cast<int>(modifers::ctrl)}}
+            {'\x1', {Key::K_A, static_cast<int>(KeyModifiers::CTRL)}}
         };
     }
     ParserPartsTestFixture(): data(events){}
@@ -87,35 +87,60 @@ TEST_F(ParserPartsTestFixture, csiStandard){
     size_t idx = csi("[A", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 2);
-    Event c{Kind::Key, modifers::none, "", Key::UP};
+    Event c{
+        .kind = Kind::Key,
+        .modifier = KeyModifiers::NONE,
+        .text = "",
+        .key = Key::UP
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, csiModifer){
     size_t idx = csi("[1;5A", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 5);
-    Event c{Kind::Key, modifers::ctrl, "", Key::UP};
+    Event c{
+        .kind = Kind::Key,
+        .modifier = KeyModifiers::CTRL,
+        .text = "",
+        .key = Key::UP
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, csiInsert){
     size_t idx = csi("[2~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 3);
-    Event c{Kind::Key, modifers::none, "", Key::INSERT};
+    Event c{
+        .kind = Kind::Key, 
+        .modifier = KeyModifiers::NONE, 
+        .text = "", 
+        .key = Key::INSERT
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, csiUnknown){
     size_t idx = csi("[181818181~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 11);
-    Event c{Kind::Text, modifers::none, "", Key::NONE};
+    Event c{
+        .kind = Kind::Text, 
+        .modifier = KeyModifiers::NONE, 
+        .text = "", 
+        .key = Key::NONE
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, csiIndex){
     size_t idx = csi("[2~A", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 3);
-    Event c{Kind::Key, modifers::none, "", Key::INSERT};
+    Event c{
+        .kind = Kind::Key, 
+        .modifier = KeyModifiers::NONE, 
+        .text = "", 
+        .key = Key::INSERT
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, csiPart){
@@ -136,7 +161,14 @@ TEST_F(ParserPartsTestFixture, csiMouseStanerd){
     size_t idx = csi("[<0;5;10m", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 9);
-    Event c{Kind::Key, modifers::none, "", Key::LEFT_MOUSE, Type::Local, {-1, -1}, KeyState::Released};
+    Event c{
+        .kind = Kind::Key, 
+        .text = "", 
+        .key = Key::LEFT_MOUSE, 
+        .type = Type::Local, 
+        .mouse_cords = {-1, -1}, 
+        .state = KeyState::Release
+    };
     EXPECT_EQ(data.event, c);
     std::array<int, 2> expected {5, 10};
     EXPECT_EQ(data.mouse_cords, expected);
@@ -147,7 +179,14 @@ TEST_F(ParserPartsTestFixture, csiMousePresesed){
     size_t idx = csi("[<35;5;10M", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 10);
-    Event c{Kind::Key, modifers::none, "", Key::MOUSE_CURSOR_MOVE, Type::Local, {-1, -1}, KeyState::Pressed};
+    Event c{.kind = Kind::Key,
+        .modifier = KeyModifiers::NONE,
+        .text = "",
+        .key = Key::MOUSE_CURSOR_MOVE,
+        .type =Type::Local,
+        .mouse_cords = {-1, -1},
+        .state = KeyState::Press
+    };
     EXPECT_EQ(data.event, c);
     std::array<int, 2> expected {5, 10};
     EXPECT_EQ(data.mouse_cords, expected);
@@ -158,14 +197,24 @@ TEST_F(ParserPartsTestFixture, pasteStandard){
     size_t idx = paste("Hello world\x1b[201~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 16);
-    Event c{Kind::Paste, modifers::none, "Hello world", Key::NONE};
+    Event c{
+        .kind = Kind::Paste,
+        .modifier = KeyModifiers::NONE,
+        .text = "Hello world",
+        .key = Key::NONE
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, pasteContainsEsc){
     size_t idx = paste("Hello\x1bworld\x1b[201~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 16);
-    Event c{Kind::Paste, modifers::none, "Hello\x1bworld", Key::NONE};
+    Event c{
+        .kind = Kind::Paste,
+        .modifier = KeyModifiers::NONE,
+        .text = "Hello\x1bworld",
+        .key = Key::NONE
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, pastePart){
@@ -180,7 +229,12 @@ TEST_F(ParserPartsTestFixture, pasteShort){
     size_t idx = paste("hi\x1b[201~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 7);
-    Event c{Kind::Paste, modifers::none, "hi", Key::NONE};
+    Event c{
+        .kind = Kind::Paste,
+        .modifier = KeyModifiers::NONE,
+        .text = "hi",
+        .key = Key::NONE
+    };
     EXPECT_EQ(data.event, c);
 }
 
@@ -189,14 +243,24 @@ TEST_F(ParserPartsTestFixture, ss3Standerd){
     size_t idx = ss3("OA", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 2);
-    Event c{Kind::Key, modifers::none, "", Key::UP};
+    Event c{
+        .kind = Kind::Key,
+        .modifier = KeyModifiers::NONE,
+        .text = "",
+        .key = Key::UP
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, ss3Unknown){
     size_t idx = ss3("OC", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 2);
-    Event c{Kind::Text, modifers::none, "", Key::NONE};
+    Event c{
+        .kind = Kind::Text,
+        .modifier = KeyModifiers::NONE,
+        .text = "",
+        .key = Key::NONE
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, ss3Exit){
@@ -211,7 +275,12 @@ TEST_F(ParserPartsTestFixture, utf8Standard){
     size_t idx = utf8("そ", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 3);
-    Event c{Kind::Text, modifers::none, "そ", Key::NONE};
+    Event c{
+        .kind = Kind::Text,
+        .modifier = KeyModifiers::NONE,
+        .text = "そ",
+        .key = Key::NONE
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, utf8Exit){
@@ -226,7 +295,12 @@ TEST_F(ParserPartsTestFixture, utf8Zerowidth){
     size_t idx = utf8("\u0301", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 2);
-    Event c{Kind::Text, modifers::none, "e\u0301", Key::NONE};
+    Event c{
+        .kind = Kind::Text,
+        .modifier = KeyModifiers::NONE,
+        .text = "e\u0301",
+        .key = Key::NONE
+    };
     EXPECT_EQ(data.event, c);
 }
 
@@ -235,31 +309,56 @@ TEST_F(ParserPartsTestFixture, groundStandardASCII){
     size_t idx = ground("a", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
-    Event c{Kind::Text, modifers::none, "a", Key::K_A};
+    Event c{
+        .kind = Kind::Text,
+        .modifier = KeyModifiers::NONE,
+        .text = "a",
+        .key = Key::K_A
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, groundModifiedASCII){
-    data.event.modifer = modifers::alt;
+    data.event.modifier = KeyModifiers::ALT;
     size_t idx = ground("a", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
-    Event c{Kind::Key, modifers::alt, "", Key::K_A};
+    Event c{
+        .kind = Kind::Key,
+        .modifier = KeyModifiers::ALT,
+        .text = "",
+        .key = Key::K_A
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, groundUpperASCII){
     size_t idx = ground("A", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
-    Event c{Kind::Text, modifers::none, "A", Key::K_A};
+    Event c{
+        .kind = Kind::Text,
+        .modifier = KeyModifiers::NONE,
+        .text = "A",
+        .key = Key::K_A
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, groundPushFromASCII){
-    Event r{Kind::Text, modifers::none, "a", Key::K_A};
+    Event r{
+        .kind = Kind::Text,
+        .modifier = KeyModifiers::NONE,
+        .text = "a",
+        .key = Key::K_A
+    };
     data.event = r;
     size_t idx = ground("A", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
-    Event c{Kind::Text, modifers::none, "A", Key::K_A};
+    Event c{
+        .kind = Kind::Text,
+        .modifier = KeyModifiers::NONE,
+        .text = "A",
+        .key = Key::K_A
+    };
     EXPECT_EQ(data.event, c);
     EXPECT_EQ(events[0], r);
 }
@@ -269,7 +368,12 @@ TEST_F(ParserPartsTestFixture, groundStanderdESC){
     EXPECT_EQ(idx, 0);
 }
 TEST_F(ParserPartsTestFixture, groundPushFromESC){
-    Event r{Kind::Text, modifers::none, "a", Key::K_A};
+    Event r{
+        .kind = Kind::Text,
+        .modifier = KeyModifiers::NONE,
+        .text = "a",
+        .key = Key::K_A
+    };
     data.event = r;
     size_t idx = ground("\x1b", state, data, context, 0);
     EXPECT_EQ(state, State::Esc);
@@ -280,15 +384,25 @@ TEST_F(ParserPartsTestFixture, groundStandardCtrl){
     size_t idx = ground("\x1", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
-    Event c{Kind::Key, modifers::ctrl, "", Key::K_A};
+    Event c{
+        .kind = Kind::Key,
+        .modifier = KeyModifiers::CTRL,
+        .text = "",
+        .key = Key::K_A
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, groundAltCtrl){
-    data.event.modifer = modifers::alt;
+    data.event.modifier = KeyModifiers::ALT;
     size_t idx = ground("\x1", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
-    Event c{Kind::Key, modifers::ctrl | modifers::alt, "", Key::K_A};
+    Event c{
+        .kind = Kind::Key,
+        .modifier = KeyModifiers::CTRL | KeyModifiers::ALT,
+        .text = "",
+        .key = Key::K_A
+    };
     EXPECT_EQ(data.event, c);
 }
 TEST_F(ParserPartsTestFixture, groundUtf8){
@@ -300,6 +414,11 @@ TEST_F(ParserPartsTestFixture, groundUnknown){
     size_t idx = ground("\x2", state, data, context, 0); // \x2 is a ctrl key that is not mapped in this test environment.
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
-    Event c{Kind::Text, modifers::none, "", Key::NONE};
+    Event c{
+        .kind = Kind::Text,
+        .modifier = KeyModifiers::NONE,
+        .text = "",
+        .key = Key::NONE
+    };
     EXPECT_EQ(data.event, c);
 }
