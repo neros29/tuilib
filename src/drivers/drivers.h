@@ -6,6 +6,7 @@
 #include <inttypes.h>
 #include <string>
 #include <fcntl.h>
+#include <string_view>
 #include <unistd.h>
 #include <poll.h>
 #include <termios.h>
@@ -61,7 +62,7 @@ namespace drivers {
         }
         bool m_was_resize();
         std::array<size_t, 2> m_get_size();
-
+        bool m_cheack_cap(std::string_view seq, std::array<char, 2> result);
         void m_decied();
         void m_setup();
         void m_destory();

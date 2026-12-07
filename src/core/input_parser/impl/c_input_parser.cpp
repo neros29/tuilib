@@ -380,18 +380,29 @@ static size_t parseInput(string& buffer, State& s, Data& d, Context& c){
 }
 void c_input_parser::m_fill_context(){
     if (m_cont.csi_map.empty() && m_cont.ss3_map.empty()){
+// #define KEY(name, id, type, param, last_byte)\
+//         if (type == static_cast<uint8_t>(KEY_TYPES::CSI)){\
+//             long long key = make_key(param, static_cast<char>(last_byte));\
+//             logger::debug("Adding CSI key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + string(1, static_cast<char>(last_byte)) + " Key is: " + to_string(key));\
+//             m_cont.csi_map[key] = Key::name;\
+//         }\
+//         else if (type == static_cast<uint8_t>(KEY_TYPES::SS3)){\
+//             m_cont.ss3_map[static_cast<char>(last_byte)] = Key::name;\
+//             logger::debug("Adding SS3 key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + string(1, static_cast<char>(last_byte)));\
+//         }\
+//         else if (type == static_cast<uint8_t>(KEY_TYPES::CTRL)){\
+//             logger::debug("Adding CTRL key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + to_string(last_byte));\
+//             m_cont.ctrl_map[static_cast<char>(last_byte)] = pair<Key, int>(Key::name, param);\
+//         }
 #define KEY(name, id, type, param, last_byte)\
         if (type == static_cast<uint8_t>(KEY_TYPES::CSI)){\
             long long key = make_key(param, static_cast<char>(last_byte));\
-            logger::debug("Adding CSI key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + string(1, static_cast<char>(last_byte)) + " Key is: " + to_string(key));\
             m_cont.csi_map[key] = Key::name;\
         }\
         else if (type == static_cast<uint8_t>(KEY_TYPES::SS3)){\
             m_cont.ss3_map[static_cast<char>(last_byte)] = Key::name;\
-            logger::debug("Adding SS3 key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + string(1, static_cast<char>(last_byte)));\
         }\
         else if (type == static_cast<uint8_t>(KEY_TYPES::CTRL)){\
-            logger::debug("Adding CTRL key: " + to_string(Key::name) + " param: " + to_string(param) + " last_byte: " + to_string(last_byte));\
             m_cont.ctrl_map[static_cast<char>(last_byte)] = pair<Key, int>(Key::name, param);\
         }
 #include "../../../../data/keys.def"

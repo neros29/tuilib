@@ -1,6 +1,11 @@
+#include <array>
+#include <bitset>
+#include <cstddef>
+#include <string>
 #include <string_view>
 #include <atomic>
 #include <signal.h>
+#include <vector>
 #include "../drivers.h"
 #include "../../core/utils/logging.h"
 #include "../../core/utils/utils.h"
@@ -60,9 +65,53 @@ static std::string m_getCap(const char* name){
         if (s == (char*)-1 || s == nullptr) return {};
         return std::string(s);
 }
-
+bool default_driver_factory::m_cheack_cap(std::string_view seqs, std::array<char, 2> expected){
+    std::vector<uint16_t> results;
+    std::bitset<24> sep;
+    m_write(seqs);
+    m_write("\x1b[c");
+    std::string buffer;
+    int trys = 5;
+    std::array<std::array<char, 2>, 2> values{{{'\0', '\0'}, {'\0', '\0'} }};
+    int index = 0;
+    while (trys && index < values.size()){
+        buffer += m_poll_read(1);
+        int csi_start = -1;
+        bool esc_found = false;
+        for (size_t i = 0; i < buffer.size(); i ++){
+            char ch = buffer[i];
+            if (ch == '\x1b'){
+                esc_found = true;
+            } else if (ch == '[' && esc_found){
+                csi_start = i + 1;
+            } else if (0x40 <= ch && ch <= 0x7E && csi_start != -1){
+                int j = i + 1; // add one since substr and erase are inclusive
+                values[index] = core_utils::parse_csi_data(std::string_view(buffer).substr(csi_start, j - csi_start), results, sep);
+                buffer.erase(buffer.begin(), buffer.begin() + j);
+                esc_found = false;
+                csi_start = -1;
+                index ++;
+            }
+        }
+        trys --;
+    }
+    if (values[1][1] != '\0' && values[0] == expected){
+        return true;
+    }
+    return false;
+}
 void default_driver_factory::m_decied(){
+    logger::debug("Deciding");
+    std::vector<uint16_t> results;
+    std::bitset<24> sep;
     if (m_d_context.setup_flag & setup_flags::KITTY_INPUT_DECIED){
+        if (m_cheack_cap("\x1b[?u", {'?', 'u'})){
+            logger::debug("Exists");
+            m_d_context.setup_flag |= setup_flags::FORCE_KITTY_INPUT_1;
+        } else {
+            m_d_context.setup_flag |= ~setup_flags::FORCE_KITTY_INPUT_1;
+            logger::debug("Dose not exist");
+        }
     }
 }
 void default_driver_factory::m_setup() {
@@ -71,18 +120,6 @@ void default_driver_factory::m_setup() {
         m_write("\x1b[?1049h");
     }
 
-    if (m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT) {
-        m_write("\x1b[?1003h");
-    }
-    else if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY){
-        m_write("\x1b[?1000h");
-    } 
-    if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT){
-        m_write("\x1b[?1006h");
-    }
-    if (m_d_context.setup_flag & setup_flags::FORCE_KITTY_INPUT_1){
-        m_write("\x1b[>1u");
-    }
     if (m_d_context.setup_flag & setup_flags::STANDARD){
         termios t = m_old;
         t.c_lflag &= ~(ICANON | ECHO | ISIG | IEXTEN );
@@ -102,6 +139,19 @@ void default_driver_factory::m_setup() {
         if (!smkx.empty()) putp(const_cast<char*>(smkx.c_str()));
     } else {
         logger::warn("Not running standard terminal setup this may lead to strange behavior.");
+    }
+    m_decied();
+    if (m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT) {
+        m_write("\x1b[?1003h");
+    }
+    else if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY){
+        m_write("\x1b[?1000h");
+    } 
+    if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT){
+        m_write("\x1b[?1006h");
+    }
+    if (m_d_context.setup_flag & setup_flags::FORCE_KITTY_INPUT_1){
+        m_write("\x1b[>1u");
     }
 }
 
