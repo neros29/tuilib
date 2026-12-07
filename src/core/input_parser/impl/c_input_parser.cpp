@@ -3,6 +3,7 @@
 #include "../../utils/utils.h"
 #include "core/core_types.h"
 #include "tuilib_types.h"
+#include <bitset>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -43,33 +44,6 @@ static void dump_debug(string_view m_buff, State& state, Data& data, size_t inde
     file << "STATE:  " << to_string(static_cast<uint8_t>(state)) << endl;
     file.flush();
     file.close();
-}
-char d_default_input_internals::parse_csi_data(std::string_view s, std::vector<int>& results){ 
-    results.clear();
-    int value = 0;
-    bool has_diget = false;
-    int i = 0;
-    for (const char ch : s){
-        if (0x30 <= ch && ch <= 0x39){ // is digit
-            value = (value * 10) + (ch - '0');
-            has_diget = true;
-        }
-        else if (ch == ';'){
-            results.push_back(value); 
-            value = 0;
-            has_diget = true;
-        }
-        else if (0x40 <= ch && ch <= 0x7E){
-            if (has_diget){
-                results.push_back(value);
-            }
-            return ch;
-        } else {
-            break;
-        }
-        i ++;
-    }
-    return '\0';
 }
 
 size_t d_default_input_internals::ground(string_view m_buff, State& state, Data& data, Context& cont, size_t index){
@@ -160,7 +134,8 @@ static size_t esc(string_view m_buff, State& state, Data& data, Context& cont,  
     return index;
 }
 size_t d_default_input_internals::paste(string_view m_buff, State& state, Data& data, Context& cont, size_t index){
-    std::vector<int> results;
+    std::vector<uint16_t> results;
+    std::bitset<24> seps;
     bool was_esc = false;
     int csi_start = -1;
     for (size_t i = index; i < m_buff.size(); i++){
@@ -172,7 +147,11 @@ size_t d_default_input_internals::paste(string_view m_buff, State& state, Data& 
             was_esc = false;
         }
         else if (csi_start != -1 && 0x40 <= ch && ch <= 0x7E){
-            char last_byte = parse_csi_data(m_buff.substr(csi_start, (i - csi_start) + 1), results);
+            std::array<char, 2> r = core_utils::parse_csi_data(m_buff.substr(csi_start, (i - csi_start) + 1), results, seps);
+            char last_byte = r[1];
+            if (last_byte == '\0'){
+                logger::warn("broken csi sequence.");
+            }
             if (results.size() == 1 && last_byte == '~' && results[0] == 201){
                 data.event.kind = Kind::Paste;
                 data.event.text = m_buff.substr(index, (csi_start - 2) - index); // subtract two to remove the \x1b[
@@ -206,17 +185,15 @@ size_t d_default_input_internals::ss3(string_view m_buff, State& state, Data& da
     return index + 1;
 }
 size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& data, Context& cont, size_t index){ 
-    vector<int> results;
-    char private_marker = '\0';
+    vector<uint16_t> results;
+    std::bitset<24> seps;
     size_t start_i = index + 1;
     for (size_t i = index + 1; i < m_buff.size(); i++){
         const char& ch  = m_buff[i];
-        if (0x3C <= ch && ch <= 0x3F){
-            private_marker = ch;
-            start_i = i + 1;
-        }
-        else if (0x40 <= ch && ch <= 0x7E){
-            char end_ch = parse_csi_data(m_buff.substr(start_i, (i + 1) - start_i), results);
+        if (0x40 <= ch && ch <= 0x7E){
+            std::array<char, 2> r_ch = core_utils::parse_csi_data(m_buff.substr(start_i, (i + 1) - start_i), results, seps);
+            char end_ch = r_ch[1];
+            char private_marker = r_ch[0];
             if (end_ch == '\0'){
                 logger::error("Invalid csi data.");
                 dump_debug(m_buff, state, data, index, "Invalid csi data.", "csi");

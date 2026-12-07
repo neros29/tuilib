@@ -26,6 +26,7 @@ set(TUI_CORE_SOURCES
     src/core/input_parser/impl/c_input_parser.cpp
     src/core/utils/impl/utils.cpp
     src/impl/surface.cpp
+    src/drivers/impl/driver.cpp
 )
 
 # IMPORTANT: You must add the library BEFORE you can set properties on it
@@ -68,7 +69,8 @@ include(GoogleTest)
 
 # Define the Unit Test executable
 add_executable(unit_tests_input
-    tests/cpp/test_d_default_input.cpp
+    tests/cpp/test_input_parser.cpp
+    tests/cpp/test_utils.cpp
     tests/cpp/test_main.cpp
 )
 

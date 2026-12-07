@@ -1,5 +1,10 @@
 #include "../utils.h"
+#include <cstddef>
+#include <cstdint>
 #include <utf8proc.h>
+#include <array>
+#include <limits>
+#include <vector>
 
 using namespace std;
 
@@ -49,4 +54,44 @@ int core_utils::c_utf8_char_width(std::string_view s){
     if (w < 0) return 1;                        // non-printable -> treat as 1
     return w;
 }
-
+std::array<char, 2> core_utils::parse_csi_data(std::string_view s, std::vector<uint16_t>& results, std::bitset<24>& separators){ 
+    // for separators a 1 means the separator is a : a 0 means it was a ; so for example 6:5;5:6 the separator  for index 1 would be 1 but for index 3 would be 0 and index 5 would be 1
+    results.clear();
+    separators.reset();
+    uint32_t value = 0;
+    size_t counter;
+    bool has_diget = false;
+    char private_marker = '\0';
+    int i = 0;
+    for (const char ch : s){
+        if (results.size() >= 24){ // this is what ghostty sets as maximum CSI param length.
+            break;
+        }
+        if (0x3C <= ch && ch <= 0x3F){
+            private_marker = ch;
+        }
+        else if (0x30 <= ch && ch <= 0x39){ // is digit
+            value = (value * 10) + (ch - '0');
+            if (value > std::numeric_limits<uint16_t>::max()){
+                return {'\0', '\0'};
+            }
+            has_diget = true;
+        }
+        else if (ch == ':' || ch == ';'){
+            results.push_back(static_cast<uint16_t>(value)); 
+            separators.set(results.size() - 1, ch == ':');
+            value = 0;
+            has_diget = true;
+        }
+        else if (0x40 <= ch && ch <= 0x7E){
+            if (has_diget){
+                results.push_back(static_cast<uint16_t>(value));
+            }
+            return {private_marker, ch};
+        } else {
+            break;
+        }
+        i ++;
+    }
+    return {'\0', '\0'};
+}

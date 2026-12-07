@@ -1,5 +1,4 @@
 #include "../../include/tuilib.h"
-#include "../core/core.h"
 #include "../core/utils/utils.h"
 #include <array>
 #include <cassert>

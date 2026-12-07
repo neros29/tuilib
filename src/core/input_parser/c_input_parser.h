@@ -41,7 +41,6 @@ namespace d_default_input_internals {
         clear();
       }
     };
-    char parse_csi_data(std::string_view s, std::vector<int> &results);
     long long make_key(int i, char c);
     size_t csi(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);
     size_t paste(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);

@@ -1,4 +1,5 @@
 #include <array>
+#include <bitset>
 #include <cstddef>
 #include <gtest/gtest.h>
 #include <vector>
@@ -38,49 +39,6 @@ protected:
     std::vector<Event> events;
     Data data;
 };
-// Testing parse_csi_data
-TEST(parse_csi_data, BasicCsi) {
-    std::vector<int> results;
-    char ch = parse_csi_data("A", results);
-    EXPECT_EQ(results, std::vector<int>{});
-    EXPECT_EQ(ch, 'A');
-}
-
-TEST(parse_csi_data, Parameters) {
-    std::vector<int> results;
-    std::vector<int> correct {1, 2};
-    char ch = parse_csi_data("1;2A", results);
-    EXPECT_EQ(results, correct);
-    EXPECT_EQ(ch, 'A');
-}
-
-TEST(parse_csi_data, NullParameters) {
-    std::vector<int> results;
-    std::vector<int> correct {0, 0};
-    char ch = parse_csi_data(";A", results);
-    EXPECT_EQ(results, correct);
-    EXPECT_EQ(ch, 'A');
-}
-TEST(parse_csi_data, InvaliedSequence) {
-    std::vector<int> results;
-    std::vector<int> correct {0, 0};
-    char ch = parse_csi_data(";0", results);
-    EXPECT_EQ(ch, '\0');
-}
-TEST(parse_csi_data, ModifiedArrow){
-    std::vector<int> results;
-    std::vector<int> correct {1, 5};
-    char ch = parse_csi_data("1;5B", results);
-    EXPECT_EQ(results, correct);
-    EXPECT_EQ(ch, 'B');
-}
-TEST(parse_csi_data, Paste){
-    std::vector<int> results;
-    std::vector<int> correct {201};
-    char ch = parse_csi_data("201~", results);
-    EXPECT_EQ(results, correct);
-    EXPECT_EQ(ch, '~');
-}
 
 // Testing csi
 TEST_F(ParserPartsTestFixture, csiStandard){
