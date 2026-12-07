@@ -157,4 +157,10 @@ public:
     int skipedFrames(){
         return engine.skipedFrames;
     }
+    std::array<int, 2> getCursorPos(){
+        return engine.get_cursor_pos();
+    }
+    void setDrawRect(std::array<int, 4> draw_rect){
+        engine.set_draw_rect(draw_rect);
+    }
 };

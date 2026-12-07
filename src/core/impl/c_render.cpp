@@ -121,6 +121,17 @@ void c_render::m_initScreen(std::array<int, 4> rect){
         m_dirty = true;
     }
 }
+void c_render::clear(){
+    c_cell cell;
+    cell.set_ch(' ');
+    m_screen.assign(m_size[0] * m_size[1], cell);
+    for (size_t i = 0; i < m_screen.size(); i++){
+        int y = i / m_size[0] + m_draw_rect[1];
+        int x = i % m_size[0] + m_draw_rect[0];
+        m_draw(x, y, m_screen[i]);
+    } 
+    m_end_frame(m_draw_rect[0], m_draw_rect[1]);
+}
 void c_render::m_render(){
     for (size_t y = 0; y < m_size[1]; y ++){
         size_t y_offset = y * m_size[0];

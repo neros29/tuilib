@@ -38,6 +38,7 @@ namespace core{
         int charactersRenderd = 0;
         c_render(c_settings& settings);
         void flip(std::array<int, 4> rect);
+        void clear();
         void move_cursor(int x, int y);
     };
 
@@ -81,6 +82,8 @@ namespace core{
         int amontOfCharacters(){
             return (m_draw_rect[2] - m_draw_rect[0]) * (m_draw_rect[3] - m_draw_rect[1]);
         }
+        std::array<int, 2> get_cursor_pos();
+        void set_draw_rect(std::array<int, 4> rect);
         void cleanup();
         c_surface* addSurface(std::array<size_t, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1);
         void renderTick();

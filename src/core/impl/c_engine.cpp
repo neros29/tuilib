@@ -1,10 +1,12 @@
-#include "../core.h"
-#include "../utils/logging.h"
-#include "../../drivers/drivers.h"
 #include "tuilib_types.h"
 #include <array>
 #include <cstddef>
 #include <vector>
+#include <bitset>
+#include "../core.h"
+#include "../utils/logging.h"
+#include "../utils/utils.h"
+#include "../../drivers/drivers.h"
 
 using namespace std;
 using namespace core;
@@ -30,6 +32,7 @@ c_engine::c_engine(std::string input_str, std::string ouput_str, std::array<int,
     set_rect(size);
 }
 c_engine::~c_engine(){
+    m_render.clear();
     cleanup();
 }
 
@@ -86,3 +89,33 @@ array<size_t, 2> c_engine::getScreenSize(){
 int c_engine::charactersRendered(){
     return m_render.charactersRenderd;
 }
+std::array<int, 2> c_engine::get_cursor_pos(){
+    m_settings.driver.write_func("\x1b[6n");
+    std::string response = m_settings.driver.poll_read_func(50);
+    std::vector<uint16_t> values;
+    std::bitset<24> seps;
+    bool esc_found = false;
+    int csi_start = -1;
+    for (size_t i = 0; i < response.size(); i ++){
+        char ch = response[i];
+            if (ch == '\x1b'){
+                esc_found = true;
+            } else if (ch == '[' && esc_found){
+                csi_start = i + 1;
+            } else if (0x40 <= ch && ch <= 0x7E && csi_start != -1){
+                int j = i + 1; // add one since substr and erase are inclusive
+                std::array<char, 2> c_values = core_utils::parse_csi_data(std::string_view(response).substr(csi_start, j - csi_start), values, seps);
+                if (c_values[1] == 'R' && values.size() == 2){
+                    return {values[0], values[1]};
+                }
+                break;
+            }
+    }
+    return {-1, -1};
+}
+void c_engine::set_draw_rect(std::array<int, 4> rect){
+    std::array<size_t, 2> size = m_settings.driver.get_size_func();
+    m_rect_offset = rect;
+    set_rect(size);
+}
+

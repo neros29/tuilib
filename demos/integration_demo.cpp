@@ -334,7 +334,7 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
     }
 public:
     Main(): 
-        tui({-1, 15, -1, -1}, "/dev/stdin", "/dev/tty", 0, drivers::setup_flags::NORMAL & ~drivers::setup_flags::APPLICATION),
+        tui({-1, -1, -1, -1}, "/dev/stdin", "/dev/tty", 0, drivers::setup_flags::NORMAL & ~drivers::setup_flags::APPLICATION),
         event(tui.addSurface({tui.getScreenSize()[0], tui.getScreenSize()[1]}, {0, 0}, " ", 1000)),
         debug_surf(tui.addSurface({(tui.getScreenSize()[0] / 3) * 2, tui.getScreenSize()[1]}, {-tui.getScreenSize()[0],-tui.getScreenSize()[1]}, " ", 100), debug_format_str),
         scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{-tui.getScreenSize()[0], -tui.getScreenSize()[1]}, " ", 100000)),
@@ -342,6 +342,7 @@ public:
         surf2(tui.addSurface({40, 10}, surf2_offset, " ", 80)),
         clock(fps, 0.02)
     {
+        tui.setDrawRect({-1, tui.getCursorPos()[0] - 1, -1, -1});
         event.register_func([this](Event e){
                 return events(e);
                 });
@@ -403,19 +404,12 @@ static void log(int level, const std::string& msg) {
     log.close();
 }
 
-// static void clear(){
-//     char code[] {"\x1b[2J\x1b[H"};
-//     write(1, &code, sizeof(code));
-// }
-
 int main(){
     Logger::set_callback(log);
     logger::info("================================= PROGRAM STARTING =================================");
-    // clear();
     {
         Main main;
         main.run();
     }
     logger::info("Program Ending");
-    // clear();
 }
