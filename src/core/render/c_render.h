@@ -1,0 +1,39 @@
+#include <vector>
+#include <string>
+#include "../core_types.h"
+
+namespace c_render_internals {
+    bool cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell2);
+    void genrate_ansi(const core::c_cell& ch, std::string& m_buffer);
+    void render(core::c_surfaces& surfs, std::array<size_t, 2> size, std::vector<core::c_cell>& screen);
+}
+namespace core {
+    class c_render {
+    private:
+        c_settings& m_settings;
+        std::vector<c_cell> m_screen;
+        std::vector<c_cell> m_lastScreen;
+        std::array<int, 4> m_draw_rect;
+        std::array<size_t, 2> m_size;
+        std::string m_defaultCh {" "};
+        std::string m_buff;
+
+        c_cell m_lastcell;
+        bool m_dirty {true};
+
+        std::array<int, 2> m_cursor_loc = {-2, -2};
+
+        void m_initScreen(std::array<int, 4> rect);
+        void m_draw(int x, int y, const core::c_cell& cell);
+        void m_setup_frame();
+        void m_end_frame(int x, int y);
+
+    public:
+        bool curser_on {true};
+        int charactersRenderd = 0;
+        c_render(c_settings& settings);
+        void flip(std::array<int, 4> rect);
+        void clear();
+        void move_cursor(int x, int y);
+    };
+}

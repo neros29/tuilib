@@ -18,7 +18,7 @@
 #include <vector>
 
 using namespace drivers;
-using namespace d_default_input_internals;
+using namespace c_input_parser_internals;
 using namespace std;
 using namespace core;
 
@@ -28,7 +28,7 @@ enum class KEY_TYPES: uint8_t{
 #undef TYPE
 };
 
-long long d_default_input_internals::make_key(int i, char c) {
+long long c_input_parser_internals::make_key(int i, char c) {
     return (static_cast<long long>(i) << 8) | static_cast<unsigned char>(c);
 }
 static void dump_debug(string_view m_buff, State& state, Data& data, size_t index, string msg, string func){
@@ -47,7 +47,7 @@ static void dump_debug(string_view m_buff, State& state, Data& data, size_t inde
     file.close();
 }
 
-size_t d_default_input_internals::ground(string_view m_buff, State& state, Data& data, Context& cont, size_t index){
+size_t c_input_parser_internals::ground(string_view m_buff, State& state, Data& data, Context& cont, size_t index){
     for (size_t i = index; i < m_buff.size(); i++){
         const char& ch = m_buff[i];
         if (ch >= '\x20' && ch <= '\x7e'){ // Check if character is in printable ASCII
@@ -134,7 +134,7 @@ static size_t esc(string_view m_buff, State& state, Data& data, [[maybe_unused]]
     }
     return index;
 }
-size_t d_default_input_internals::paste(string_view m_buff, State& state, Data& data, [[maybe_unused]] Context& cont, size_t index){
+size_t c_input_parser_internals::paste(string_view m_buff, State& state, Data& data, [[maybe_unused]] Context& cont, size_t index){
     std::vector<uint16_t> results;
     std::bitset<24> seps;
     bool was_esc = false;
@@ -168,7 +168,7 @@ size_t d_default_input_internals::paste(string_view m_buff, State& state, Data& 
     data.exit = true;
     return index;
 }
-size_t d_default_input_internals::ss3(string_view m_buff, State& state, Data& data, Context& cont, size_t index){ 
+size_t c_input_parser_internals::ss3(string_view m_buff, State& state, Data& data, Context& cont, size_t index){ 
     index += 1;
     if (index >= m_buff.size()){
         data.exit = true;
@@ -185,7 +185,7 @@ size_t d_default_input_internals::ss3(string_view m_buff, State& state, Data& da
     state = State::Ground;
     return index + 1;
 }
-size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& data, Context& cont, size_t index){ 
+size_t c_input_parser_internals::csi(string_view m_buff, State& state, Data& data, Context& cont, size_t index){ 
     vector<uint16_t> results;
     std::bitset<24> seps;
     size_t start_i = index + 1;
@@ -203,7 +203,7 @@ size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& da
             if (end_ch == 'Z'){
                 data.event.kind = Kind::Key;
                 data.event.key = Key::TAB;
-                data.event.modifier = data.event.modifier | KeyModifiers::NONE;
+                data.event.modifier = data.event.modifier | KeyModifiers::SHIFT;
                 state = State::Ground;
                 return i + 1;
             }
@@ -279,7 +279,7 @@ size_t d_default_input_internals::csi(string_view m_buff, State& state, Data& da
     data.exit = true;
     return index;
 }
-size_t d_default_input_internals::utf8(string_view m_buff, State& state, Data& data, [[maybe_unused]] Context& cont, size_t index){ // TODO make this function work better. Specifically zwj, as well as end of string cases.
+size_t c_input_parser_internals::utf8(string_view m_buff, State& state, Data& data, [[maybe_unused]] Context& cont, size_t index){ // TODO make this function work better. Specifically zwj, as well as end of string cases.
     char first_byte = m_buff[index];
     size_t codepoint_len = core_utils::c_utf8_byte_len(first_byte);
     if (codepoint_len > 4){

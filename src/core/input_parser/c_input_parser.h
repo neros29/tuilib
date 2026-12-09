@@ -5,7 +5,7 @@
 #include <vector>
 #include <array>
 
-namespace d_default_input_internals {
+namespace c_input_parser_internals {
     enum State : uint8_t {
       Ground = 0,
       Utf8 = 1,
@@ -54,9 +54,9 @@ namespace core {
     class c_input_parser {
     private:
       c_settings &m_settings;
-      d_default_input_internals::Context m_cont;
-      d_default_input_internals::Data m_data;
-      d_default_input_internals::State m_state;
+      c_input_parser_internals::Context m_cont;
+      c_input_parser_internals::Data m_data;
+      c_input_parser_internals::State m_state;
       std::string m_buff;
       std::vector<Event> m_events;
 

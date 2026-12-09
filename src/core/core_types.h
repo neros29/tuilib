@@ -3,6 +3,7 @@
 #include "../drivers/drivers.h"
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 #include <functional>
 #include <deque>
@@ -30,6 +31,14 @@ namespace core {
         std::variant<std::monostate, std::array<char, 8>, std::string*> m_ch;
         uint32_t m_flags = styles::NONE;
     public:
+        c_cell(){}
+        c_cell(std::array<uint8_t, 4> bg, std::array<uint8_t, 4> fg, std::string ch, uint16_t styles, uint16_t flags){
+            set_bg(bg[0], bg[1], bg[2], bg[3]);
+            set_fg(fg[0], fg[1], fg[2], fg[3]);
+            set_ch(ch);
+            set_flags(flags);
+            set_style(styles);
+        }
         // setFg
         void set_fg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha = 255);
         void set_ifg(uint64_t value);

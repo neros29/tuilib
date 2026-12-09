@@ -45,7 +45,7 @@ std::vector<ParserTestCase> test_cases = {
 };
 // In your instantiation:
 INSTANTIATE_TEST_SUITE_P(
-    UtilsTestSuite,
+    Uitls,
     prase_csi_dataParmTest,
     ::testing::ValuesIn(test_cases),
     NameGenerator()                       // The magic that applies the name
@@ -54,13 +54,20 @@ TEST_P(prase_csi_dataParmTest, Executes_parse_csi_data) {
     RunParserTest(GetParam());
 }
 
-TEST(UtilsTestSuite, add_intStandard){
+TEST(Uitls, add_intStandard){
     std::string data = "";
     core_utils::add_int(data, 5);
     EXPECT_EQ(data, "5");
 }
-TEST(UtilsTestSuite, add_intTwoDigits){
+TEST(Uitls, add_intTwoDigits){
     std::string data = "";
     core_utils::add_int(data, 56);
     EXPECT_EQ(data, "56");
+}
+TEST(Uitls, c_blend_colorsOpaque){
+    uint64_t c1 = 0xff;
+    uint8_t a1 = 255;
+    uint64_t c2 = 0x00;
+    uint64_t c3 = core_utils::c_blend_colors(c1, c2, a1);
+    EXPECT_EQ(254, c3); // do to the way the math works you don't get quite perfect 255.
 }

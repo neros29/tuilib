@@ -7,14 +7,15 @@
 #include <sys/ioctl.h>
 #include <math.h>
 
-#include "../core.h"
-#include "../utils/logging.h"
-#include "../utils/utils.h"
+#include "../c_render.h"
+#include "../../utils/logging.h"
+#include "../../utils/utils.h"
 
 using namespace std;
 using namespace core;
+using namespace c_render_internals;
 
-static bool cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell2){
+bool c_render_internals::cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell2){
     if (cell1.get_ibg() != cell2.get_ibg()){
         return false;
     }
@@ -27,7 +28,7 @@ static bool cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell
     return true;
 }
 
-static void m_genrate(const core::c_cell& ch, std::string& m_buffer){
+void c_render_internals::genrate_ansi(const core::c_cell& ch, std::string& m_buffer){
     static std::string colors[256];
     if (colors[1].empty()){
         for (int i = 0; i <= 255; i++){
@@ -69,6 +70,58 @@ static void m_genrate(const core::c_cell& ch, std::string& m_buffer){
         m_buffer += " ";
     }
 }
+void c_render_internals::render(c_surfaces& surfs, std::array<size_t, 2> size, std::vector<c_cell>& screen){
+    for (size_t y = 0; y < size[1]; y ++){
+        size_t y_offset = y * size[0];
+        for (size_t x = 0; x < size[0]; x ++){
+            size_t i = y_offset + x;
+            c_cell& newCell = screen[i];
+            newCell.clear();
+            for (c_surface& surf: surfs){ // surfs is sorted from highest z to lowest z
+                int r_x = x - surf.offset[0];
+                int r_y = y - surf.offset[1];
+                if (r_x >= 0 && r_y >= 0){
+                    if (static_cast<size_t>(r_x) < surf.size[0] && static_cast<size_t>(r_y) < surf.size[1]){
+                        size_t index = surf.size[0] * r_y + r_x;
+                        const c_cell& currentCell = surf[index];
+
+                        if (newCell.is_def("ch") && (!currentCell.is_def("ch")  && currentCell.get_ch() != " ")){
+                            newCell.set_ch(currentCell.get_ch());
+                            newCell.set_style(currentCell.get_style());
+                            newCell.set_flags(currentCell.get_flags());
+                            if (!newCell.is_def("fg")){
+                                newCell.set_ifg(core_utils::c_blend_colors(newCell.get_ifg(), currentCell.get_ifg(), newCell.get_ifga())); 
+                                newCell.set_ifga(core_utils::c_blend_alpha(newCell.get_ifga(), currentCell.get_ifga()));
+                            } else {
+                                newCell.set_ifg(currentCell.get_ifg());
+                                newCell.set_ifga(currentCell.get_ifga());
+                            }
+                        } 
+                        if (!newCell.is_def("bg")){
+                            newCell.set_ibg(core_utils::c_blend_colors(newCell.get_ibg(), currentCell.get_ibg(), newCell.get_ibga()));
+                            newCell.set_ibga(core_utils::c_blend_alpha(newCell.get_ibga(), currentCell.get_ibga()));
+                        } else {
+                            newCell.set_ibg(currentCell.get_ibg());
+                            newCell.set_ibga(currentCell.get_ibga());
+                        }
+
+                        if (!newCell.is_def("fg")){
+                            newCell.set_ifg(core_utils::c_blend_colors(newCell.get_ifg(), currentCell.get_ibg(), newCell.get_ifga()));
+                            newCell.set_ifga(core_utils::c_blend_alpha(newCell.get_ifga(), currentCell.get_ibga()));
+                        } else {
+                            newCell.set_ifg(currentCell.get_ibg());
+                            newCell.set_ifga(currentCell.get_ibga());
+                        }
+
+                        if (newCell.get_ibga() >= 255){
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 void c_render::m_setup_frame(){
     m_buff.clear();
     m_buff.append("\x1b[?25l");
@@ -94,7 +147,7 @@ void c_render::m_draw(int x, int y, const core::c_cell& cell){
         if (cell_style_equal(cell, m_lastcell)){
             m_buff.append(cell.get_ch());
         } else{
-            m_genrate(cell, m_buff);
+            genrate_ansi(cell, m_buff);
             m_lastcell = cell; 
         }
 }
@@ -132,49 +185,10 @@ void c_render::clear(){
     } 
     m_end_frame(m_draw_rect[0], m_draw_rect[1]);
 }
-void c_render::m_render(){
-    for (size_t y = 0; y < m_size[1]; y ++){
-        size_t y_offset = y * m_size[0];
-        for (size_t x = 0; x < m_size[0]; x ++){
-            size_t i = y_offset + x;
-            c_cell& newCell = m_screen[i];
-            newCell.clear();
-            for (c_surface& surf: m_settings.surfaces){ // m_sortIndex is from highest z to lowest z
-                int r_x = x - surf.offset[0];
-                int r_y = y - surf.offset[1];
-                if (r_x >= 0 && r_y >= 0){
-                    if (static_cast<size_t>(r_x) < surf.size[0] && static_cast<size_t>(r_y) < surf.size[1]){
-                        size_t index = surf.size[0] * r_y + r_x;
-                        const c_cell& currentCell = surf[index];
-
-                        if (newCell.is_def("ch") && (!currentCell.is_def("ch")  && currentCell.get_ch() != m_defaultCh)){
-                            newCell.set_ch(currentCell.get_ch());
-                            newCell.set_style(currentCell.get_style());
-                            newCell.set_flags(currentCell.get_flags());
-
-                            newCell.set_ifg(core_utils::c_blend_colors(newCell.get_ifg(), currentCell.get_ifg(), newCell.get_ifga()));
-                            newCell.set_ifga(core_utils::c_blend_alpha(newCell.get_ifga(), currentCell.get_ifga()));
-                        } 
-                        newCell.set_ibg(core_utils::c_blend_colors(newCell.get_ibg(), currentCell.get_ibg(), newCell.get_ibga()));
-                        newCell.set_ibga(core_utils::c_blend_alpha(newCell.get_ibga(), currentCell.get_ibga()));
-
-                        newCell.set_ifg(core_utils::c_blend_colors(newCell.get_ifg(), currentCell.get_ibg(), newCell.get_ifga()));
-                        newCell.set_ifga(core_utils::c_blend_alpha(newCell.get_ifga(), currentCell.get_ibga()));
-
-                        if (newCell.get_ibga() >= 255){
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 
 void c_render::flip(std::array<int, 4> rect){
     m_initScreen(rect);
-    m_render();
+    render(m_settings.surfaces, m_size, m_screen);
     m_setup_frame();
     c_cell empty_cell;
     empty_cell.set_ch(" ");

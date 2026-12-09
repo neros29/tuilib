@@ -1,5 +1,4 @@
 #include <array>
-#include <bitset>
 #include <cstddef>
 #include <gtest/gtest.h>
 #include <vector>
@@ -7,10 +6,10 @@
 #include "tuilib_types.h"
 
 
-using namespace d_default_input_internals;
+using namespace c_input_parser_internals;
 
 
-class ParserPartsTestFixture : public ::testing::Test {
+class InputParser : public ::testing::Test {
 protected:
     // This runs BEFORE every single TEST_F
     void SetUp() override {
@@ -32,7 +31,7 @@ protected:
             {'\x1', {Key::K_A, static_cast<int>(KeyModifiers::CTRL)}}
         };
     }
-    ParserPartsTestFixture(): data(events){}
+    InputParser(): data(events){}
 
     Context context;
     State state;
@@ -41,7 +40,7 @@ protected:
 };
 
 // Testing csi
-TEST_F(ParserPartsTestFixture, csiStandard){
+TEST_F(InputParser, csiStandard){
     size_t idx = csi("[A", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 2);
@@ -53,7 +52,7 @@ TEST_F(ParserPartsTestFixture, csiStandard){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, csiModifer){
+TEST_F(InputParser, csiModifer){
     size_t idx = csi("[1;5A", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 5);
@@ -65,7 +64,7 @@ TEST_F(ParserPartsTestFixture, csiModifer){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, csiInsert){
+TEST_F(InputParser, csiInsert){
     size_t idx = csi("[2~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 3);
@@ -77,7 +76,7 @@ TEST_F(ParserPartsTestFixture, csiInsert){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, csiUnknown){
+TEST_F(InputParser, csiUnknown){
     size_t idx = csi("[181818181~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 11);
@@ -89,7 +88,7 @@ TEST_F(ParserPartsTestFixture, csiUnknown){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, csiIndex){
+TEST_F(InputParser, csiIndex){
     size_t idx = csi("[2~A", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 3);
@@ -101,20 +100,20 @@ TEST_F(ParserPartsTestFixture, csiIndex){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, csiPart){
+TEST_F(InputParser, csiPart){
     state = State::Csi;
     size_t idx = csi("[2", state, data, context, 0);
     EXPECT_EQ(state, State::Csi);
     EXPECT_EQ(idx, 0);
     EXPECT_TRUE(data.exit);
 }
-TEST_F(ParserPartsTestFixture, csiPaste){
+TEST_F(InputParser, csiPaste){
     size_t idx = csi("[200~", state, data, context, 0);
     EXPECT_EQ(state, State::Paste);
     EXPECT_EQ(idx, 5);
 }
 // csi mouse input
-TEST_F(ParserPartsTestFixture, csiMouseStanerd){
+TEST_F(InputParser, csiMouseStanerd){
     state = State::Csi;
     size_t idx = csi("[<0;5;10m", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
@@ -132,7 +131,7 @@ TEST_F(ParserPartsTestFixture, csiMouseStanerd){
     EXPECT_EQ(data.mouse_cords, expected);
 }
 
-TEST_F(ParserPartsTestFixture, csiMousePresesed){
+TEST_F(InputParser, csiMousePresesed){
     state = State::Csi;
     size_t idx = csi("[<35;5;10M", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
@@ -151,7 +150,7 @@ TEST_F(ParserPartsTestFixture, csiMousePresesed){
 }
 
 // Testing paste
-TEST_F(ParserPartsTestFixture, pasteStandard){
+TEST_F(InputParser, pasteStandard){
     size_t idx = paste("Hello world\x1b[201~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 16);
@@ -163,7 +162,7 @@ TEST_F(ParserPartsTestFixture, pasteStandard){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, pasteContainsEsc){
+TEST_F(InputParser, pasteContainsEsc){
     size_t idx = paste("Hello\x1bworld\x1b[201~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 16);
@@ -175,14 +174,14 @@ TEST_F(ParserPartsTestFixture, pasteContainsEsc){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, pastePart){
+TEST_F(InputParser, pastePart){
     state = State::Paste;
     size_t idx = paste("Hello\x1bworld", state, data, context, 0);
     EXPECT_EQ(state, State::Paste);
     EXPECT_EQ(idx, 0);
     EXPECT_TRUE(data.exit);
 }
-TEST_F(ParserPartsTestFixture, pasteShort){
+TEST_F(InputParser, pasteShort){
     state = State::Paste;
     size_t idx = paste("hi\x1b[201~", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
@@ -197,7 +196,7 @@ TEST_F(ParserPartsTestFixture, pasteShort){
 }
 
 // Testing ss3
-TEST_F(ParserPartsTestFixture, ss3Standerd){
+TEST_F(InputParser, ss3Standerd){
     size_t idx = ss3("OA", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 2);
@@ -209,7 +208,7 @@ TEST_F(ParserPartsTestFixture, ss3Standerd){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, ss3Unknown){
+TEST_F(InputParser, ss3Unknown){
     size_t idx = ss3("OC", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 2);
@@ -221,7 +220,7 @@ TEST_F(ParserPartsTestFixture, ss3Unknown){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, ss3Exit){
+TEST_F(InputParser, ss3Exit){
     state = State::Ss3;
     size_t idx = ss3("O", state, data, context, 0);
     EXPECT_EQ(state, State::Ss3);
@@ -229,7 +228,7 @@ TEST_F(ParserPartsTestFixture, ss3Exit){
     EXPECT_TRUE(data.exit);
 }
 // Testing uf8
-TEST_F(ParserPartsTestFixture, utf8Standard){
+TEST_F(InputParser, utf8Standard){
     size_t idx = utf8("そ", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 3);
@@ -241,14 +240,14 @@ TEST_F(ParserPartsTestFixture, utf8Standard){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, utf8Exit){
+TEST_F(InputParser, utf8Exit){
     state = State::Utf8;
     size_t idx = utf8("\xC3", state, data, context, 0);
     EXPECT_EQ(state, State::Utf8);
     EXPECT_EQ(idx, 0);
     EXPECT_TRUE(data.exit);
 }
-TEST_F(ParserPartsTestFixture, utf8Zerowidth){
+TEST_F(InputParser, utf8Zerowidth){
     data.event.text = "e";
     size_t idx = utf8("\u0301", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
@@ -263,7 +262,7 @@ TEST_F(ParserPartsTestFixture, utf8Zerowidth){
 }
 
 // Testing ground
-TEST_F(ParserPartsTestFixture, groundStandardASCII){
+TEST_F(InputParser, groundStandardASCII){
     size_t idx = ground("a", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
@@ -275,7 +274,7 @@ TEST_F(ParserPartsTestFixture, groundStandardASCII){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, groundModifiedASCII){
+TEST_F(InputParser, groundModifiedASCII){
     data.event.modifier = KeyModifiers::ALT;
     size_t idx = ground("a", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
@@ -288,7 +287,7 @@ TEST_F(ParserPartsTestFixture, groundModifiedASCII){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, groundUpperASCII){
+TEST_F(InputParser, groundUpperASCII){
     size_t idx = ground("A", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
@@ -300,7 +299,7 @@ TEST_F(ParserPartsTestFixture, groundUpperASCII){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, groundPushFromASCII){
+TEST_F(InputParser, groundPushFromASCII){
     Event r{
         .kind = Kind::Text,
         .modifier = KeyModifiers::NONE,
@@ -320,12 +319,12 @@ TEST_F(ParserPartsTestFixture, groundPushFromASCII){
     EXPECT_EQ(data.event, c);
     EXPECT_EQ(events[0], r);
 }
-TEST_F(ParserPartsTestFixture, groundStanderdESC){
+TEST_F(InputParser, groundStanderdESC){
     size_t idx = ground("\x1b", state, data, context, 0);
     EXPECT_EQ(state, State::Esc);
     EXPECT_EQ(idx, 0);
 }
-TEST_F(ParserPartsTestFixture, groundPushFromESC){
+TEST_F(InputParser, groundPushFromESC){
     Event r{
         .kind = Kind::Text,
         .modifier = KeyModifiers::NONE,
@@ -338,7 +337,7 @@ TEST_F(ParserPartsTestFixture, groundPushFromESC){
     EXPECT_EQ(idx, 0);
     EXPECT_EQ(events[0], r);
 }
-TEST_F(ParserPartsTestFixture, groundStandardCtrl){
+TEST_F(InputParser, groundStandardCtrl){
     size_t idx = ground("\x1", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);
@@ -350,7 +349,7 @@ TEST_F(ParserPartsTestFixture, groundStandardCtrl){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, groundAltCtrl){
+TEST_F(InputParser, groundAltCtrl){
     data.event.modifier = KeyModifiers::ALT;
     size_t idx = ground("\x1", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
@@ -363,12 +362,12 @@ TEST_F(ParserPartsTestFixture, groundAltCtrl){
     };
     EXPECT_EQ(data.event, c);
 }
-TEST_F(ParserPartsTestFixture, groundUtf8){
+TEST_F(InputParser, groundUtf8){
     size_t idx = ground("\xC3", state, data, context, 0);
     EXPECT_EQ(state, State::Utf8);
     EXPECT_EQ(idx, 0);
 }
-TEST_F(ParserPartsTestFixture, groundUnknown){
+TEST_F(InputParser, groundUnknown){
     size_t idx = ground("\x2", state, data, context, 0); // \x2 is a ctrl key that is not mapped in this test environment.
     EXPECT_EQ(state, State::Ground);
     EXPECT_EQ(idx, 1);

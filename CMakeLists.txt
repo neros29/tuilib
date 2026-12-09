@@ -21,7 +21,7 @@ set(TUI_CORE_SOURCES
     src/core/impl/c_cell.cpp
     src/core/impl/c_engine.cpp
     src/core/impl/c_event_bus.cpp
-    src/core/impl/c_render.cpp
+    src/core/render/impl/c_render.cpp
     src/core/impl/c_surface.cpp
     src/core/impl/c_surfaces.cpp
     src/core/input_parser/impl/c_input_parser.cpp
@@ -75,6 +75,7 @@ add_executable(unit_tests_input
     tests/cpp/test_input_parser.cpp
     tests/cpp/test_utils.cpp
     tests/cpp/test_main.cpp
+    tests/cpp/test_render.cpp
 )
 
 # We ONLY need to link GTest and tui_core.
