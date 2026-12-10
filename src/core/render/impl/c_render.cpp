@@ -19,7 +19,13 @@ bool c_render_internals::cell_style_equal(const core::c_cell& cell1, const core:
     if (cell1.get_ibg() != cell2.get_ibg()){
         return false;
     }
+    if (cell1.get_ibga() != cell2.get_ibga()){
+        return false;
+    }
     if (cell1.get_ifg() != cell2.get_ifg()){
+        return false;
+    }
+    if (cell1.get_ifga() != cell2.get_ifga()){
         return false;
     }
     if (cell1.get_style() != cell2.get_style()){
@@ -39,7 +45,7 @@ void c_render_internals::genrate_ansi(const core::c_cell& ch, std::string& m_buf
     m_buffer.append("\x1b[0;");
 
     std::array<uint8_t, 3> fg = ch.get_fg();
-    if (ch.get_ifga() > 0){
+    if (ch.get_ifga() > 0 && ch.get_ch() != " "){
         m_buffer.append("38;2;");
         m_buffer.append(colors[fg[0]]);
         m_buffer.append(colors[fg[1]]);
@@ -141,9 +147,11 @@ void c_render::m_draw(int x, int y, const core::c_cell& cell){
         if (cell.get_flags() & core::flags::PLACEHOLDER){
             return;
         }
-        if (!(m_cursor_loc[0] + 1 == x && m_cursor_loc[1] == y)){
+        if (!(m_cursor_loc[0] + 1 == x && m_cursor_loc[1] == y)){ 
+            // this optimization only works for one extra character since it is never updating were the cursor is after a move. I however think there is a bug 
+            // were when i do increment by one for each character drawn it leaves characters behind somehow.
             move_cursor(x, y);
-        }
+        } 
         if (cell_style_equal(cell, m_lastcell)){
             m_buff.append(cell.get_ch());
         } else{
@@ -152,7 +160,6 @@ void c_render::m_draw(int x, int y, const core::c_cell& cell){
         }
 }
 void c_render::move_cursor(int x, int y){
-    // m_buff += std::format("\x1b[{};{}H", y + 1, x + 1); // convert to 1 indexed terminal coordinates.
     m_buff.append("\x1b[");
     core_utils::add_int(m_buff, y + 1);
     m_buff.append(";");
@@ -196,7 +203,7 @@ void c_render::flip(std::array<int, 4> rect){
         int y = i / m_size[0] + m_draw_rect[1];
         int x = i % m_size[0] + m_draw_rect[0];
         if (m_screen[i] != m_lastScreen[i] || m_dirty){
-            if (m_screen[i].get_flags() & core::flags::PLACEHOLDER){ // Don't render anything if it's a place holder cell. Please find a better way to do this very soon.
+            if (m_screen[i].get_flags() & core::flags::PLACEHOLDER){ // Don't render anything if it's a place holder cell.
                 int last = i - 1; 
                 if (last < 0){ // Make sure that last is not negative.
                     continue;
@@ -204,9 +211,11 @@ void c_render::flip(std::array<int, 4> rect){
                 int ly = last / m_size[0] + m_draw_rect[1];
                 int lx = last % m_size[0] + m_draw_rect[0]; 
                 empty_cell.set_ibg(m_screen[i].get_ibg());
+                empty_cell.set_ibga(m_screen[i].get_ibga());
                 empty_cell.set_ifg(m_screen[i].get_ifg());
-                m_draw(x, y, empty_cell); // clear PLACEHOLDER cell. This is stupid.
-                m_draw(lx, ly, m_screen[last]); // make sure to draw the previous cell to make sure and remove any old characters blocking the unicode in the place holder cell. This is stupid but haven't thought of a better answer.
+                empty_cell.set_ifga(m_screen[i].get_ifga());
+                m_draw(x, y, empty_cell); // clear PLACEHOLDER cell.
+                m_draw(lx, ly, m_screen[last]); // make sure to draw the previous cell to make sure and remove any old characters blocking the unicode in the place holder cell.
                 continue;
             }
             m_draw(x, y, m_screen[i]);

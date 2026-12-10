@@ -334,7 +334,7 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
     }
 public:
     Main(): 
-        tui({-1, -1, -1, -1}, "/dev/stdin", "/dev/tty", 0, drivers::setup_flags::NORMAL | drivers::setup_flags::APPLICATION),
+        tui({-1, -1, -1, -1}, "/dev/stdin", "/dev/tty", 0, drivers::setup_flags::NORMAL | drivers::setup_flags::APPLICATION | drivers::setup_flags::MOUSE_ALL_MOVEMENT),
         event(tui.addSurface({tui.getScreenSize()[0], tui.getScreenSize()[1]}, {0, 0}, " ", 1000)),
         debug_surf(tui.addSurface({(tui.getScreenSize()[0] / 3) * 2, tui.getScreenSize()[1]}, {-tui.getScreenSize()[0],-tui.getScreenSize()[1]}, " ", 100), debug_format_str),
         scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{-tui.getScreenSize()[0], -tui.getScreenSize()[1]}, " ", 100000)),
