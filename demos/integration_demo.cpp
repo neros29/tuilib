@@ -271,6 +271,8 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
             {Key::DOWN,  {0, 1}},
             {Key::LEFT, {-2, 0}},
             {Key::RIGHT,  {2, 0}},
+            {Key::MOUSE_WHEEL_LEFT, {-2, 0}},
+            {Key::MOUSE_WHEEL_RIGHT,  {2, 0}},
             {Key::MOUSE_WHEEL_DOWN, {0, 1}},
             {Key::MOUSE_WHEEL_UP, {0, -1}},
         };

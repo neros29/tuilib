@@ -32,7 +32,7 @@ long long c_input_parser_internals::make_key(int i, char c) {
     return (static_cast<long long>(i) << 8) | static_cast<unsigned char>(c);
 }
 static void dump_debug([[maybe_unused]] string_view m_buff, [[maybe_unused]] State& state, [[maybe_unused]] Data& data, [[maybe_unused]] size_t index,[[maybe_unused]] string msg, [[maybe_unused]] string func){
-#if !NDEBUG
+#if !defined(NDEBUG)
     fstream file("logs/debug-dump", ios::app);
     file << "=============" << msg  << "=============" << endl;
     file << "Function: " << func << endl;;

@@ -1,23 +1,33 @@
 cmake_minimum_required(VERSION 3.15...3.28)
-project(tui_project LANGUAGES CXX)
-# --- Global Settings ---
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+project(tuilib LANGUAGES CXX)
+
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+option(BUILD_PYTHON_BINDINGS "Build the Python pybind11 module (tuilib)" ON)
 
-# Python setup
-set(TUI_PYTHON_VERSION "3" CACHE STRING "Target Python version")
-message(STATUS "Targeting Python version: ${TUI_PYTHON_VERSION}")
-add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+    add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+endif()
 
-find_package(Python3 ${TUI_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter Development)
-set(pybind11_PYTHON_VERSION ${TUI_PYTHON_VERSION})
-find_package(pybind11 CONFIG REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-# --- 1. Define the Core Library ---
-
-# Core engine sources
-set(TUI_CORE_SOURCES
+set(SOURCE_KEYS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data")
+set(GENERATED_KEY_FILES
+    "${SOURCE_KEYS_DIR}/key_types.def"
+    "${SOURCE_KEYS_DIR}/keys.def"
+    "${SOURCE_KEYS_DIR}/unique_keys.def"
+)
+add_custom_command(
+    OUTPUT ${GENERATED_KEY_FILES}
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${SOURCE_KEYS_DIR}"
+    COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_keys.py"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_keys.py"
+    COMMENT "Generating key X-macro .def files in data/"
+    VERBATIM
+)
+# --- 1. Core Library (C++17) ---
+set(TUILIB_SOURCES
     src/core/impl/c_cell.cpp
     src/core/impl/c_engine.cpp
     src/core/impl/c_event_bus.cpp
@@ -30,60 +40,71 @@ set(TUI_CORE_SOURCES
     src/drivers/impl/driver.cpp
 )
 
+add_library(tuilib STATIC ${TUILIB_SOURCES})
+set_target_properties(tuilib PROPERTIES
+    CXX_STANDARD 17
+    CXX_STANDARD_REQUIRED ON
+)
+target_compile_features(tuilib PRIVATE cxx_std_17)
 
-# IMPORTANT: You must add the library BEFORE you can set properties on it
-add_library(tui_core STATIC ${TUI_CORE_SOURCES})
-target_compile_features(tui_core PRIVATE cxx_std_17)
+target_sources(tuilib PRIVATE ${GENERATED_KEY_FILES})
 
-# Set include directories (PUBLIC means anyone linking to tui_core gets these)
-target_include_directories(tui_core PUBLIC
+target_include_directories(tuilib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${SOURCE_KEYS_DIR}
 )
+target_link_libraries(tuilib PUBLIC utf8proc tinfo)
 
-# Link external dependencies to the CORE (PUBLIC)
-# By using PUBLIC, tuilib, integration_demo, and unit_tests will
-# "inherit" utf8proc and tinfo automatically.
-target_link_libraries(tui_core PUBLIC utf8proc tinfo)
+if(BUILD_PYTHON_BINDINGS)
+    set(TUI_PYTHON_VERSION "3" CACHE STRING "Target Python version")
+    message(STATUS "Targeting Python version: ${TUI_PYTHON_VERSION}")
 
+    find_package(Python3 ${TUI_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter Development)
+    set(pybind11_PYTHON_VERSION ${TUI_PYTHON_VERSION})
+    find_package(pybind11 CONFIG REQUIRED)
 
-# --- 2. Python Extension Module ---
+    pybind11_add_module(pytui src/binding.cpp)
+    set_target_properties(pytui PROPERTIES
+        CXX_STANDARD 20
+        CXX_STANDARD_REQUIRED ON
+    )
+    target_link_libraries(pytui PRIVATE tuilib)
+    target_compile_definitions(tuilib PRIVATE VERSION_INFO="0.0.1")
+endif()
 
-pybind11_add_module(tuilib src/binding.cpp)
-
-# We ONLY need to link to tui_core.
-# CMake handles the utf8proc/tinfo part for us!
-target_link_libraries(tuilib PRIVATE tui_core)
-target_compile_definitions(tuilib PRIVATE VERSION_INFO="0.0.1")
-
-
-# --- 3. Native C++ Integration Demo ---
-
+# --- 3. Native C++ Integration Demo (C++20) ---
 add_executable(integration_demo demos/integration_demo.cpp)
-
-# We ONLY need to link to tui_core.
-target_link_libraries(integration_demo PRIVATE tui_core)
-
-
-# --- 4. Google Test Setup ---
-
-find_package(GTest REQUIRED)
-include(GoogleTest)
-
-# Define the Unit Test executable
-add_executable(unit_tests_input
-    tests/cpp/test_input_parser.cpp
-    tests/cpp/test_utils.cpp
-    tests/cpp/test_main.cpp
-    tests/cpp/test_render.cpp
+set_target_properties(integration_demo PROPERTIES
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
 )
+target_compile_features(integration_demo PRIVATE cxx_std_20)
+target_link_libraries(integration_demo PRIVATE tuilib)
 
-# We ONLY need to link GTest and tui_core.
-# Everything else is inherited from tui_core.
-target_link_libraries(unit_tests_input
-    PRIVATE
-        GTest::gtest_main
-        tui_core
-)
+# --- 4. Google Test Setup (C++20) ---
+include(CTest)
+if(BUILD_TESTING)
+    find_package(GTest REQUIRED)
+    include(GoogleTest)
 
-gtest_discover_tests(unit_tests_input)
+    add_executable(unit_tests_input
+        tests/cpp/test_input_parser.cpp
+        tests/cpp/test_utils.cpp
+        tests/cpp/test_main.cpp
+        tests/cpp/test_render.cpp
+    )
+    set_target_properties(unit_tests_input PROPERTIES
+        CXX_STANDARD 20
+        CXX_STANDARD_REQUIRED ON
+    )
+    target_compile_features(unit_tests_input PRIVATE cxx_std_20)
+
+    target_link_libraries(unit_tests_input
+        PRIVATE
+            GTest::gtest_main
+            tuilib
+    )
+
+    gtest_discover_tests(unit_tests_input)
+endif()

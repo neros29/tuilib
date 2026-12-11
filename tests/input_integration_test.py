@@ -144,8 +144,8 @@ events.append((['\x1b[4~'], [make_event({"type": "key", "key": pytui.Key.END})])
 events.append((['\x1bOF'], [make_event({"type": "key", "key": pytui.Key.END})]))
 events.append((['\x1b[F'], [make_event({"type": "key", "key": pytui.Key.END})]))
 
-events.append((['\x1b[6~'], [make_event({"type": "key", "key": pytui.Key.PAGEDOWN})]))
-events.append((['\x1b[5~'], [make_event({"type": "key", "key": pytui.Key.PAGEUP})]))
+events.append((['\x1b[6~'], [make_event({"type": "key", "key": pytui.Key.PAGE_DOWN})]))
+events.append((['\x1b[5~'], [make_event({"type": "key", "key": pytui.Key.PAGE_UP})]))
 events.append((['\x1b[3~'], [make_event({"type": "key", "key": pytui.Key.DELETE})]))
 events.append((['\x1b[2~'], [make_event({"type": "key", "key": pytui.Key.INSERT})]))
 
@@ -175,7 +175,7 @@ events.append((['\x1b[99z', 'a'], [make_event({"type": "text", "text": "a", "key
 # events.append((['\x00a'], [make_event({"type": "key", "modifier": pytui.modifers.ctrl, "key": pytui.Key.SPACE}), make_event({"type": "text", "text": "a"})]))
 
 # events.append((['\x1b[I'] / '\x1b[O' , Focus in / Focus out ))
-events.append((['\x1b[<0;10;5M', '\x1b[<0;10;5m'], [make_event({"type": "key", "key": pytui.Key.LEFT_MOUSE}), make_event({"type": "key", "key": pytui.Key.LEFT_MOUSE})]))
+events.append((['\x1b[<0;10;5M', '\x1b[<0;10;5m'], [make_event({"type": "key", "key": pytui.Key.MOUSE_LEFT}), make_event({"type": "key", "key": pytui.Key.MOUSE_LEFT})]))
 events.append((['\x1b[200~hi\x1b[201~'] , [make_event({"type": "paste", "text": "hi"})]))
 events.append((['\x1b[200~a\x1b[Ab\x1b[201~'] , [make_event({"type": "paste", "text": "a\x1b[Ab"})]))
 # events.append((['\x1b[12;40R'] , Cursor position report row 12, col 40 (not a key) ))
