@@ -56,11 +56,11 @@ namespace core {
     class c_input_parser {
     private:
       c_settings &m_settings;
+      std::vector<Event> m_events;
+      std::string m_buff;
       c_input_parser_internals::Context m_cont;
       c_input_parser_internals::Data m_data;
       c_input_parser_internals::State m_state;
-      std::string m_buff;
-      std::vector<Event> m_events;
 
     public:
       c_input_parser(c_settings &settings);

@@ -7,7 +7,12 @@ option(BUILD_PYTHON_BINDINGS "Build the Python pybind11 module (tuilib)" ON)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
     add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 endif()
-
+if(BUILD_PYTHON_BINDINGS)
+    find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
+    find_package(pybind11 CONFIG REQUIRED)
+else()
+    find_package(Python REQUIRED COMPONENTS Interpreter)
+endif()
 set(SOURCE_KEYS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data")
 set(GENERATED_KEY_FILES
     "${SOURCE_KEYS_DIR}/key_types.def"
@@ -41,7 +46,11 @@ set(TUILIB_SOURCES
 add_library(tuilib STATIC ${TUILIB_SOURCES})
 target_compile_features(tuilib PUBLIC cxx_std_17)
 
-target_sources(tuilib PRIVATE ${GENERATED_KEY_FILES})
+add_custom_target(generate_keys
+    DEPENDS ${GENERATED_KEY_FILES}
+)
+
+add_dependencies(tuilib generate_keys)
 
 target_include_directories(tuilib 
     PUBLIC
@@ -54,17 +63,10 @@ target_link_libraries(tuilib PUBLIC utf8proc tinfo)
 
 # Python is needed for key generation regardless of bindings.
 if(BUILD_PYTHON_BINDINGS)
-    find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
-
-    find_package(pybind11 CONFIG REQUIRED)
-
     pybind11_add_module(pytuilib src/binding.cpp)
-
     target_compile_features(pytuilib PRIVATE cxx_std_20)
     target_link_libraries(pytuilib PRIVATE tuilib)
     target_compile_definitions(pytuilib PRIVATE VERSION_INFO="v0.0.0")
-else()
-    find_package(Python REQUIRED COMPONENTS Interpreter)
 endif()
 
 # --- 3. Native C++ Integration Demo (C++20) ---
