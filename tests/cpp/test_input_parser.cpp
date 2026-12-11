@@ -121,7 +121,7 @@ TEST_F(InputParser, csiMouseStanerd){
     Event c{
         .kind = Kind::Key, 
         .text = "", 
-        .key = Key::LEFT_MOUSE, 
+        .key = Key::MOUSE_LEFT, 
         .type = Type::Local, 
         .mouse_cords = {-1, -1}, 
         .state = KeyState::Release
@@ -133,16 +133,50 @@ TEST_F(InputParser, csiMouseStanerd){
 
 TEST_F(InputParser, csiMousePresesed){
     state = State::Csi;
-    size_t idx = csi("[<35;5;10M", state, data, context, 0);
+    size_t idx = csi("[<0;5;10M", state, data, context, 0);
     EXPECT_EQ(state, State::Ground);
-    EXPECT_EQ(idx, 10);
+    EXPECT_EQ(idx, 9);
     Event c{.kind = Kind::Key,
         .modifier = KeyModifiers::NONE,
         .text = "",
-        .key = Key::MOUSE_CURSOR_MOVE,
+        .key = Key::MOUSE_LEFT,
         .type =Type::Local,
         .mouse_cords = {-1, -1},
         .state = KeyState::Press
+    };
+    EXPECT_EQ(data.event, c);
+    std::array<int, 2> expected {5, 10};
+    EXPECT_EQ(data.mouse_cords, expected);
+}
+TEST_F(InputParser, csiMouseReleased){
+    state = State::Csi;
+    size_t idx = csi("[<0;5;10m", state, data, context, 0);
+    EXPECT_EQ(state, State::Ground);
+    EXPECT_EQ(idx, 9);
+    Event c{.kind = Kind::Key,
+        .modifier = KeyModifiers::NONE,
+        .text = "",
+        .key = Key::MOUSE_LEFT,
+        .type =Type::Local,
+        .mouse_cords = {-1, -1},
+        .state = KeyState::Release
+    };
+    EXPECT_EQ(data.event, c);
+    std::array<int, 2> expected {5, 10};
+    EXPECT_EQ(data.mouse_cords, expected);
+}
+TEST_F(InputParser, csiMouseModifed){
+    state = State::Csi;
+    size_t idx = csi("[<20;5;10m", state, data, context, 0);
+    EXPECT_EQ(state, State::Ground);
+    EXPECT_EQ(idx, 10);
+    Event c{.kind = Kind::Key,
+        .modifier = KeyModifiers::SHIFT | KeyModifiers::CTRL,
+        .text = "",
+        .key = Key::MOUSE_LEFT,
+        .type =Type::Local,
+        .mouse_cords = {-1, -1},
+        .state = KeyState::Release
     };
     EXPECT_EQ(data.event, c);
     std::array<int, 2> expected {5, 10};

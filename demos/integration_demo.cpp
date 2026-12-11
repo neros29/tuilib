@@ -11,6 +11,7 @@
 #include <chrono>
 #include "../src/core/utils/logging.h"
 #include "../include/tuilib.h"
+#include "tuilib_types.h"
 
 using namespace std;
 
@@ -270,8 +271,8 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
             {Key::DOWN,  {0, 1}},
             {Key::LEFT, {-2, 0}},
             {Key::RIGHT,  {2, 0}},
-            {Key::MOUSE_SCROLL_DOWN, {0, 1}},
-            {Key::MOUSE_SCROLL_UP, {0, -1}},
+            {Key::MOUSE_WHEEL_DOWN, {0, 1}},
+            {Key::MOUSE_WHEEL_UP, {0, -1}},
         };
         bool results = false;
         if (e.key == Key::K_D){
@@ -283,19 +284,19 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
             running = false;
             results = true;
         }
-        if (e.key == Key::LEFT_MOUSE && e.state == KeyState::Release){
+        if (e.key == Key::MOUSE_LEFT && e.state == KeyState::Release){
             clicked = e.mouse_cords;
         }
         if (draging){
             surf2_offset = {e.mouse_cords[0] - dragging_offset[0], e.mouse_cords[1] - dragging_offset[1]};
         }
-        if (e.key == Key::RIGHT_MOUSE && e.state == KeyState::Release){
+        if (e.key == Key::MOUSE_RIGHT && e.state == KeyState::Release){
             draging = false;
         }
-        if (e.key == Key::RIGHT_MOUSE && e.state == KeyState::Press){
+        if (e.key == Key::MOUSE_RIGHT && e.state == KeyState::Press){
             if (e.mouse_cords[0] >= surf2.get_offset()[0] && e.mouse_cords[0] <= surf2.get_offset()[0] + surf2.get_size()[0]){
                 if (e.mouse_cords[1] >= surf2.get_offset()[1] && e.mouse_cords[1] <= surf2.get_offset()[1] + surf2.get_size()[1]){
-                    dragging_offset = surf2.get_mouse_pos();
+                    dragging_offset = {e.mouse_cords[0] - surf2.get_offset()[0], e.mouse_cords[1] - surf2.get_offset()[1]};
                     draging = true;
                 }
             }
@@ -334,7 +335,7 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
     }
 public:
     Main(): 
-        tui({-1, -1, -1, -1}, "/dev/stdin", "/dev/tty", 0, drivers::setup_flags::NORMAL | drivers::setup_flags::APPLICATION | drivers::setup_flags::MOUSE_ALL_MOVEMENT),
+        tui({-1, -1, -1, -1}, "/dev/stdin", "/dev/tty", 0, drivers::setup_flags::NORMAL | drivers::setup_flags::APPLICATION | drivers::setup_flags::MOUSE_DRAG_MOVEMENT),
         event(tui.addSurface({tui.getScreenSize()[0], tui.getScreenSize()[1]}, {0, 0}, " ", 1000)),
         debug_surf(tui.addSurface({(tui.getScreenSize()[0] / 3) * 2, tui.getScreenSize()[1]}, {-tui.getScreenSize()[0],-tui.getScreenSize()[1]}, " ", 100), debug_format_str),
         scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{-tui.getScreenSize()[0], -tui.getScreenSize()[1]}, " ", 100000)),

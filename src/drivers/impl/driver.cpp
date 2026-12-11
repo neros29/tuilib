@@ -140,18 +140,13 @@ void default_driver_factory::m_setup() {
         logger::warn("Not running standard terminal setup this may lead to strange behavior.");
     }
     m_decied();
-    if (m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT) {
-        m_write("\x1b[?1003h");
-    }
-    else if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY){
-        m_write("\x1b[?1000h");
-    } 
-    if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT){
-        m_write("\x1b[?1006h");
-    }
-    if (m_d_context.setup_flag & setup_flags::FORCE_KITTY_INPUT_1){
-        m_write("\x1b[>1u");
-    }
+    // mouse input
+    if (m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT) m_write("\x1b[?1003h");
+    else if (m_d_context.setup_flag & setup_flags::MOUSE_DRAG_MOVEMENT) m_write("\x1b[?1002h");
+    else if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY) m_write("\x1b[?1000h");
+    if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT || m_d_context.setup_flag & setup_flags::MOUSE_DRAG_MOVEMENT) m_write("\x1b[?1006h");
+
+    if (m_d_context.setup_flag & setup_flags::FORCE_KITTY_INPUT_1) m_write("\x1b[>1u");
 }
 
 void default_driver_factory::m_destory() {
@@ -160,9 +155,12 @@ void default_driver_factory::m_destory() {
     const std::string rmkx = m_getCap("rmkx");
     if (!rmkx.empty()) putp(rmkx.c_str());
 
+    // mouse input
     if (m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT) m_write("\x1b[?1003l");
+    else if (m_d_context.setup_flag & setup_flags::MOUSE_DRAG_MOVEMENT) m_write("\x1b[?1002l");
     else if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY) m_write("\x1b[?1000l");
-    if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT) m_write("\x1b[?1006l"); // remove mouse 
+    if (m_d_context.setup_flag & setup_flags::MOUSE_CLICKS_ONLY || m_d_context.setup_flag & setup_flags::MOUSE_ALL_MOVEMENT) m_write("\x1b[?1006l"); 
+
     if (m_d_context.setup_flag & setup_flags::FORCE_KITTY_INPUT_1) m_write("\x1b[<u"); // remove kitty input 
     if (m_d_context.setup_flag & setup_flags::APPLICATION) m_write("\x1b[?1049l"); // Exit application mode
 }
@@ -176,7 +174,8 @@ default_driver_factory::default_driver_factory(driver_contex d):
         [this](std::string_view x){return m_write(x);},
         [this](){return m_was_resize();},
         [this](){return m_get_size();},
-        color_types::FULL}, 
+        {color_types::FULL}
+    }, 
     m_d_context(d)
 {
     setup();

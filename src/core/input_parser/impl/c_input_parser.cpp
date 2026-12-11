@@ -7,9 +7,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
-#include <ostream>
 #include <string>
 #include <sys/stat.h>
+#include <term.h>
 #include <unistd.h>
 #include <termios.h>
 #include <unordered_map>
@@ -31,7 +31,8 @@ enum class KEY_TYPES: uint8_t{
 long long c_input_parser_internals::make_key(int i, char c) {
     return (static_cast<long long>(i) << 8) | static_cast<unsigned char>(c);
 }
-static void dump_debug(string_view m_buff, State& state, Data& data, size_t index, string msg, string func){
+static void dump_debug([[maybe_unused]] string_view m_buff, [[maybe_unused]] State& state, [[maybe_unused]] Data& data, [[maybe_unused]] size_t index,[[maybe_unused]] string msg, [[maybe_unused]] string func){
+#if !NDEBUG
     fstream file("logs/debug-dump", ios::app);
     file << "=============" << msg  << "=============" << endl;
     file << "Function: " << func << endl;;
@@ -45,6 +46,7 @@ static void dump_debug(string_view m_buff, State& state, Data& data, size_t inde
     file << "STATE:  " << to_string(static_cast<uint8_t>(state)) << endl;
     file.flush();
     file.close();
+#endif
 }
 
 size_t c_input_parser_internals::ground(string_view m_buff, State& state, Data& data, Context& cont, size_t index){
@@ -185,6 +187,70 @@ size_t c_input_parser_internals::ss3(string_view m_buff, State& state, Data& dat
     state = State::Ground;
     return index + 1;
 }
+void c_input_parser_internals::sgr_mouse(Data& data, std::vector<uint16_t>& results, [[maybe_unused]] std::bitset<24>& seps, std::array<char, 2> chars){
+    data.mouse_cords = {results[1], results[2]};
+    data.event.kind = Kind::Key;
+    if (chars[1] == 'm'){
+        data.event.state = KeyState::Release;
+    }
+    else if (chars[1] == 'M'){
+        data.event.state = KeyState::Press;
+    }
+    int button = results[0];
+    if ((results[0] & 4) != 0){
+        data.event.modifier = data.event.modifier | KeyModifiers::SHIFT;
+        button -= 4;
+    }
+    if ((results[0] & 8) != 0){
+        data.event.modifier = data.event.modifier | KeyModifiers::ALT;
+        button -= 8;
+    }
+    if ((results[0] & 16) != 0){
+        data.event.modifier = data.event.modifier | KeyModifiers::CTRL;
+        button -= 16;
+    }
+    if ((results[0] & 32) != 0){
+        data.event.key = Key::MOUSE_CURSOR_MOVE;
+        return;
+        button -= 32;
+    }
+    switch (button){
+        case 0: 
+            data.event.key = Key::MOUSE_LEFT; 
+            break;
+        case 1:
+            data.event.key = Key::MOUSE_MIDDLE; 
+            break;
+        case 2:
+            data.event.key = Key::MOUSE_RIGHT; 
+            break;
+
+        case 64:
+            data.event.key = Key::MOUSE_WHEEL_UP;
+            break;
+        case 65:
+            data.event.key = Key::MOUSE_WHEEL_DOWN;
+            break;
+
+        case 66:
+            data.event.key = Key::MOUSE_WHEEL_LEFT;
+            break;
+        case 67:
+            data.event.key = Key::MOUSE_WHEEL_RIGHT;
+            break;
+
+        case 128:
+            data.event.key = Key::MOUSE_1;
+            break;
+
+        case 129:
+            data.event.key = Key::MOUSE_2;
+            break;
+
+        default:
+            data.event.key = Key::MOUSE_CURSOR_MOVE;
+    }
+}
 size_t c_input_parser_internals::csi(string_view m_buff, State& state, Data& data, Context& cont, size_t index){ 
     vector<uint16_t> results;
     std::bitset<24> seps;
@@ -208,40 +274,7 @@ size_t c_input_parser_internals::csi(string_view m_buff, State& state, Data& dat
                 return i + 1;
             }
             if (private_marker == '<' && results.size() == 3){
-                data.mouse_cords = {results[1], results[2]};
-                data.event.kind = Kind::Key;
-                if (end_ch == 'm'){
-                    data.event.state = KeyState::Release;
-                }
-                else if (end_ch == 'M'){
-                    data.event.state = KeyState::Press;
-                }
-                switch (results[0]){
-                    case 0: 
-                        data.event.key = Key::LEFT_MOUSE; 
-                        break;
-                    case 1:
-                        data.event.key = Key::MIDDLE_MOUSE; 
-                        break;
-                    case 2:
-                        data.event.key = Key::RIGHT_MOUSE; 
-                        break;
-                    case 64:
-                        data.event.key = Key::MOUSE_SCROLL_UP;
-                        break;
-                    case 65:
-                        data.event.key = Key::MOUSE_SCROLL_DOWN;
-                        break;
-
-                    case 128:
-                        data.event.key = Key::MOUSE_1;
-                        break;
-                    case 129:
-                        data.event.key = Key::MOUSE_2;
-                        break;
-                    default:
-                        data.event.key = Key::MOUSE_CURSOR_MOVE;
-                }
+                sgr_mouse(data, results, seps, r_ch);
                 state = State::Ground;
                 return i + 1;
             }

@@ -1,9 +1,10 @@
 #pragma once
-#include "../../../include/tuilib_types.h"
-#include "../core_types.h"
 #include <unordered_map>
 #include <vector>
+#include <bitset>
 #include <array>
+#include "../../../include/tuilib_types.h"
+#include "../core_types.h"
 
 namespace c_input_parser_internals {
     enum State : uint8_t {
@@ -42,6 +43,7 @@ namespace c_input_parser_internals {
       }
     };
     long long make_key(int i, char c);
+    void sgr_mouse(Data& data, std::vector<uint16_t>& results, std::bitset<24>& seps, std::array<char, 2> chars);
     size_t csi(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);
     size_t paste(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);
     size_t ss3(std::string_view m_buff, State &state, Data &data, Context &cont, size_t index);

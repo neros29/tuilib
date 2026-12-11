@@ -16,7 +16,7 @@
 
 namespace drivers {
     struct driver_contex {
-        uint16_t setup_flag = setup_flags::STANDARD | setup_flags::APPLICATION;
+        uint16_t setup_flag = setup_flags::NORMAL;
         std::string input_path = "/dev/stdin";
         std::string ouput_path = "/dev/stdout";
     };
