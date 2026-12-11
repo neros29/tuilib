@@ -41,16 +41,14 @@ set(TUILIB_SOURCES
 )
 
 add_library(tuilib STATIC ${TUILIB_SOURCES})
-set_target_properties(tuilib PROPERTIES
-    CXX_STANDARD 17
-    CXX_STANDARD_REQUIRED ON
-)
-target_compile_features(tuilib PRIVATE cxx_std_17)
+target_compile_features(tuilib PUBLIC cxx_std_17)
 
 target_sources(tuilib PRIVATE ${GENERATED_KEY_FILES})
 
-target_include_directories(tuilib PUBLIC
+target_include_directories(tuilib 
+    PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${SOURCE_KEYS_DIR}
 )
@@ -70,15 +68,11 @@ if(BUILD_PYTHON_BINDINGS)
         CXX_STANDARD_REQUIRED ON
     )
     target_link_libraries(pytui PRIVATE tuilib)
-    target_compile_definitions(tuilib PRIVATE VERSION_INFO="0.0.1")
+    target_compile_definitions(pytui PRIVATE VERSION_INFO="v0.0.0")
 endif()
 
 # --- 3. Native C++ Integration Demo (C++20) ---
 add_executable(integration_demo demos/integration_demo.cpp)
-set_target_properties(integration_demo PROPERTIES
-    CXX_STANDARD 20
-    CXX_STANDARD_REQUIRED ON
-)
 target_compile_features(integration_demo PRIVATE cxx_std_20)
 target_link_libraries(integration_demo PRIVATE tuilib)
 
@@ -93,10 +87,6 @@ if(BUILD_TESTING)
         tests/cpp/test_utils.cpp
         tests/cpp/test_main.cpp
         tests/cpp/test_render.cpp
-    )
-    set_target_properties(unit_tests_input PROPERTIES
-        CXX_STANDARD 20
-        CXX_STANDARD_REQUIRED ON
     )
     target_compile_features(unit_tests_input PRIVATE cxx_std_20)
 

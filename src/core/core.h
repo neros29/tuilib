@@ -5,7 +5,7 @@
 #include <inttypes.h>
 #include <sys/ioctl.h>
 #include "core_types.h"
-#include "drivers/drivers.h"
+#include "../drivers/drivers.h"
 #include "input_parser/c_input_parser.h"
 #include "render/c_render.h"
 
