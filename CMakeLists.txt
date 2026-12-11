@@ -17,7 +17,7 @@ set(GENERATED_KEY_FILES
 add_custom_command(
     OUTPUT ${GENERATED_KEY_FILES}
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${SOURCE_KEYS_DIR}"
-    COMMAND "${Python3_EXECUTABLE}"
+    COMMAND "${Python_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_keys.py"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_keys.py"
