@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  native-build:
+    name: Native C++ Build & Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake \
+            ninja-build \
+            libgtest-dev \
+            libutf8proc-dev \
+            libncurses-dev
+
+      - name: Configure CMake
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_PYTHON_BINDINGS=OFF \
+            -DBUILD_TESTING=ON
+
+      - name: Build C++ targets and tests
+        run: cmake --build build --parallel
+
+      - name: Run GoogleTests via CTest
+        run: ctest --test-dir build --output-on-failure
+
+  python-build:
+    name: Python Bindings Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake \
+            ninja-build \
+            python3 \
+            python3-dev \
+            pybind11-dev \
+            libutf8proc-dev \
+            libncurses-dev
+
+      - name: Configure CMake
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_PYTHON_BINDINGS=ON \
+            -DBUILD_TESTING=OFF \
+            -DPython3_EXECUTABLE=$(which python3)
+
+      - name: Build Python extension
+        run: cmake --build build --parallel
