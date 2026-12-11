@@ -6,7 +6,7 @@ from typing import Callable, Optional
 sys.path.append("build/")
 from enum import IntEnum
 
-import tuilib as tui
+import pytuilib as tui
 
 logger = getLogger(__name__)
 levels = {

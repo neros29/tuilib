@@ -13,7 +13,7 @@ namespace py = pybind11;
 using namespace std;
 
 
-PYBIND11_MODULE(tuilib, m) {
+PYBIND11_MODULE(pytuilib, m) {
     m.doc() = "lightweight TUI library (pybind11 bindings)";
     m.def("set_logger", &Logger::set_callback);
     // -----------------

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15...3.28)
+cmake_minimum_required(VERSION 3.15)
 project(tuilib LANGUAGES CXX)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -7,8 +7,6 @@ option(BUILD_PYTHON_BINDINGS "Build the Python pybind11 module (tuilib)" ON)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
     add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 endif()
-
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 set(SOURCE_KEYS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data")
 set(GENERATED_KEY_FILES
@@ -54,21 +52,19 @@ target_include_directories(tuilib
 )
 target_link_libraries(tuilib PUBLIC utf8proc tinfo)
 
+# Python is needed for key generation regardless of bindings.
 if(BUILD_PYTHON_BINDINGS)
-    set(TUI_PYTHON_VERSION "3" CACHE STRING "Target Python version")
-    message(STATUS "Targeting Python version: ${TUI_PYTHON_VERSION}")
+    find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
 
-    find_package(Python3 ${TUI_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter Development)
-    set(pybind11_PYTHON_VERSION ${TUI_PYTHON_VERSION})
     find_package(pybind11 CONFIG REQUIRED)
 
-    pybind11_add_module(pytui src/binding.cpp)
-    set_target_properties(pytui PROPERTIES
-        CXX_STANDARD 20
-        CXX_STANDARD_REQUIRED ON
-    )
-    target_link_libraries(pytui PRIVATE tuilib)
-    target_compile_definitions(pytui PRIVATE VERSION_INFO="v0.0.0")
+    pybind11_add_module(pytuilib src/binding.cpp)
+
+    target_compile_features(pytuilib PRIVATE cxx_std_20)
+    target_link_libraries(pytuilib PRIVATE tuilib)
+    target_compile_definitions(pytuilib PRIVATE VERSION_INFO="v0.0.0")
+else()
+    find_package(Python REQUIRED COMPONENTS Interpreter)
 endif()
 
 # --- 3. Native C++ Integration Demo (C++20) ---
@@ -88,7 +84,7 @@ if(BUILD_TESTING)
         tests/cpp/test_main.cpp
         tests/cpp/test_render.cpp
     )
-    target_compile_features(unit_tests_input PRIVATE cxx_std_20)
+    target_compile_features(unit_tests_input PUBLIC cxx_std_20)
 
     target_link_libraries(unit_tests_input
         PRIVATE

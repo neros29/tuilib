@@ -196,6 +196,23 @@ void default_driver_factory::setup(){
 
     m_setup();
 }
+void default_driver_factory::m_write(std::string_view data){
+    size_t written = 0;
+    while (written < data.size()){
+        ssize_t results = write(m_stdout_fd, data.data() + written, data.size() - written);
+        if (results < 0){
+            if (errno == EINTR){
+                continue;
+            }
+            return;
+        }
+        if (results == 0){
+            return;
+        }
+        written += static_cast<size_t>(results);
+    }
+
+}
 void default_driver_factory::cleanup(){
     m_destory();
     close(m_stdin_fd);

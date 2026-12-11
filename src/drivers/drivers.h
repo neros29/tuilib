@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -49,9 +50,7 @@ namespace drivers {
 
         std::string m_poll_read(int timeout_ms);
         std::string m_read();
-        void m_write(std::string_view data){
-            write(m_stdout_fd, data.data(), data.size());
-        }
+        void m_write(std::string_view data);
         bool m_was_resize();
         std::array<size_t, 2> m_get_size();
         bool m_cheack_cap(std::string_view seq, std::array<char, 2> result);
