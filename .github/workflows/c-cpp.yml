@@ -11,7 +11,7 @@ permissions:
 jobs:
   native-build:
     name: Native C++ Build & Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -42,7 +42,7 @@ jobs:
 
   python-build:
     name: Python Bindings Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
