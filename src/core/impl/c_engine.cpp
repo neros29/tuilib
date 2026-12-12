@@ -19,25 +19,11 @@ c_surface* c_engine::addSurface(array<size_t, 2> size,  array<int, 2> offset, st
     m_index ++;
     return surf;
 }
-c_engine::c_engine(std::string input_str, std::string ouput_str, std::array<int, 4> draw_rect, uint16_t engine_flags, uint16_t driver_flags):
-    df(drivers::driver_contex{driver_flags, input_str, ouput_str}), 
-    m_settings {df.build_context(), m_surfaces, engine_flags},
-    m_render(m_settings), 
-    m_inputp(m_settings), 
-    m_evetBus(m_settings), 
-    m_rect_offset(draw_rect)
-{
-    logger::info("[ENGINE] Starting up");
-    std::array<size_t, 2> size = m_settings.driver.get_size_func();
-    set_rect(size);
-}
-c_engine::~c_engine(){
-    m_render.clear();
-    cleanup();
-}
 
 void c_engine::cleanup(){
+    m_render.clear();
     df.cleanup();
+    logger::debug("[c_engine] Clean up completed.");
 }
 void c_engine::set_rect(std::array<size_t, 2> size){
     std::array<int, 4> rect {0, 0, static_cast<int>(size[0]), static_cast<int>(size[1])};
@@ -118,4 +104,18 @@ void c_engine::set_draw_rect(std::array<int, 4> rect){
     m_rect_offset = rect;
     set_rect(size);
 }
-
+c_engine::c_engine(std::string input_str, std::string ouput_str, std::array<int, 4> draw_rect, uint16_t engine_flags, uint16_t driver_flags):
+    df(drivers::driver_contex{driver_flags, input_str, ouput_str}), 
+    m_settings {df.build_context(), m_surfaces, engine_flags},
+    m_render(m_settings), 
+    m_inputp(m_settings), 
+    m_evetBus(m_settings), 
+    m_rect_offset(draw_rect)
+{
+    std::array<size_t, 2> size = m_settings.driver.get_size_func();
+    set_rect(size);
+    logger::debug("[c_engine] Exiting Constructor.");
+}
+c_engine::~c_engine(){
+    cleanup();
+}

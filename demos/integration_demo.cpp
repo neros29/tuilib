@@ -13,8 +13,6 @@
 #include "../include/tuilib.h"
 #include "tuilib_types.h"
 
-using namespace std;
-
 class Events{
     Surface surf;
     std::deque<std::array<std::string, 3>> logs;
@@ -42,8 +40,8 @@ public:
     }
     bool events(Event e){
         std::array<std::string, 3> line;
-        line[0] = "Key: " + to_string(e.key);
-        line[1] = "Mod: " + to_string(static_cast<uint8_t>(e.modifier));
+        line[0] = "Key: " + std::to_string(e.key);
+        line[1] = "Mod: " + std::to_string(static_cast<uint8_t>(e.modifier));
         line[2] = "Text: '" + e.text  +  "'";
         logs.push_back(line);
         if (logs.size() > static_cast<size_t>(surf.get_size()[1])){
@@ -64,23 +62,23 @@ public:
 };
 class Debug{
     Surface surf;
-    string str;
-    std::vector<pair<string, array<int, 2>>> vec;
+    std::string str;
+    std::vector<std::pair<std::string, std::array<int, 2>>> vec;
 public:
 
-    Debug(Surface s, string t): surf(std::move(s)), str(t){
+    Debug(Surface s, std::string t): surf(std::move(s)), str(t){
         surf.fill_bg(0, 0, 0, 100);
         surf.fill_fg(0xbf, 0xc1, 0xc8);
         init_text();
     }
 
-    int render_text(int start, string text, int length = -1){
+    int render_text(int start, std::string text, int length = -1){
         if (length == -1){
             length = text.size();
         }
         for (size_t i = 0; i <= static_cast<size_t>(length); i ++){
             if (i < text.size()){
-                surf[i + start].set_ch(string{text[i]});
+                surf[i + start].set_ch(std::string{text[i]});
             } else {
                 surf[i + start].set_ch(" ");
             }
@@ -88,9 +86,9 @@ public:
         return start + length;
     }
 
-    pair<string, int> parse_braks(string buff){
-        string name {""};
-        string length {""};
+    std::pair<std::string, int> parse_braks(std::string buff){
+        std::string name {""};
+        std::string length {""};
         bool in_name {true};
         bool in_len {false};
         for (char ch : buff){
@@ -120,12 +118,12 @@ public:
         int start {0};
         int l {0};
         bool in_brak = false;
-        string buff;
+        std::string buff;
         for (char ch : str){
             if (in_brak){
                 if (ch == '}'){
                     auto b = parse_braks(buff); 
-                    pair<string, array<int, 2>> p {b.first, {start, b.second}};
+                    std::pair<std::string, std::array<int, 2>> p {b.first, {start, b.second}};
                     vec.push_back(p);
                     start += b.second;
                     buff.clear();
@@ -153,8 +151,8 @@ public:
             render_text(start, buff);
         }
     };
-    void render_valus(unordered_map<string, string>& values){
-        for (pair<string, array<int, 2>>& p : vec){
+    void render_valus(std::unordered_map<std::string, std::string>& values){
+        for (std::pair<std::string, std::array<int, 2>>& p : vec){
             render_text(p.second[0], values[p.first], p.second[1]);
         }
     }
@@ -167,7 +165,7 @@ public:
             return false;
         }
     };
-    void draw(unordered_map<string, string>& values){
+    void draw(std::unordered_map<std::string, std::string>& values){
         if (surf.get_offset()[0] < 0){
             return;
         } else {
@@ -189,7 +187,7 @@ private:
 
 public:
     Clock(double target_fps, double smoothing_alpha) : last_frame_time(clock::now()), alpha(smoothing_alpha), target_delta(1.0 / target_fps){}
-    void tick(function<void(int)> sleep_func) {
+    void tick(std::function<void(int)> sleep_func) {
         auto now = clock::now();
         duration delta = now - last_frame_time;
 
@@ -221,7 +219,7 @@ class Main{
     bool running {true};
     double fps {60.0};
     
-    string debug_format_str = 
+    std::string debug_format_str = 
 R"(Debug Screen:
 Tuilib v2.x Demo
 
@@ -245,88 +243,75 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
     Debug debug_surf;
     Events scroll;
     bool debug_is_shown {false};
-    unordered_map<string, string> values;
+    std::unordered_map<std::string, std::string> values;
 
     Surface surf1;
-    string surf1_text = "Unicode test.\nそれん\nソレン";
+    std::string surf1_text = "Unicode test.\nそれん\nソレン";
 
-    array<int, 2> surf2_offset = {20, 12};
-    array<int, 2> clicked = {-1, -1};
+    std::array<int, 2> surf2_offset = {20, 12};
+    std::array<int, 2> clicked = {-1, -1};
     Surface surf2;
     Clock clock;
-    string surf2_text = "Terminal User Interface Library\nbuilt by Soren Mile";
+    std::string surf2_text = "Terminal User Interface Library\nbuilt by Soren Mile";
 
     bool draging = {false};
     std::array<int, 2> dragging_offset;
+    std::unordered_map<Key, std::array<int, 2>> key_directions {
+        {Key::K_K, {0, -1}},
+        {Key::K_J, {0, 1}},
+        {Key::K_H, {-2, 0}},
+        {Key::K_L, {2, 0}},
+        {Key::UP, {0, -1}},
+        {Key::DOWN,  {0, 1}},
+        {Key::LEFT, {-2, 0}},
+        {Key::RIGHT,  {2, 0}},
+        {Key::MOUSE_WHEEL_LEFT, {-2, 0}},
+        {Key::MOUSE_WHEEL_RIGHT,  {2, 0}},
+        {Key::MOUSE_WHEEL_DOWN, {0, 1}},
+        {Key::MOUSE_WHEEL_UP, {0, -1}},
+    };
 
     bool events(Event e){
-        unordered_map<std::string, array<int, 2>> text_dirs {
-            {"k", {0, -1}},
-            {"j",  {0, 1}},
-            {"h", {-2, 0}},
-            {"l",  {2, 0}},
-        };
-        unordered_map<Key, array<int, 2>> key_dirs {
-            {Key::UP, {0, -1}},
-            {Key::DOWN,  {0, 1}},
-            {Key::LEFT, {-2, 0}},
-            {Key::RIGHT,  {2, 0}},
-            {Key::MOUSE_WHEEL_LEFT, {-2, 0}},
-            {Key::MOUSE_WHEEL_RIGHT,  {2, 0}},
-            {Key::MOUSE_WHEEL_DOWN, {0, 1}},
-            {Key::MOUSE_WHEEL_UP, {0, -1}},
-        };
-        bool results = false;
+        if (draging){
+            surf2_offset = {e.mouse_cords[0] - dragging_offset[0], e.mouse_cords[1] - dragging_offset[1]};
+            surf2.set_offset(surf2_offset[0], surf2_offset[1]);
+        }
         if (e.key == Key::K_D){
             debug_is_shown = debug_surf.ToggleShown();
             scroll.ToggleShown();
-            results = true;
-        }
-        if (e.key == Key::K_Q){
-            running = false;
-            results = true;
+            return true;
         }
         if (e.key == Key::MOUSE_LEFT && e.state == KeyState::Release){
             clicked = e.mouse_cords;
-        }
-        if (draging){
-            surf2_offset = {e.mouse_cords[0] - dragging_offset[0], e.mouse_cords[1] - dragging_offset[1]};
+            return true;
         }
         if (e.key == Key::MOUSE_RIGHT && e.state == KeyState::Release){
             draging = false;
+            return true;
         }
         if (e.key == Key::MOUSE_RIGHT && e.state == KeyState::Press){
             if (e.mouse_cords[0] >= surf2.get_offset()[0] && e.mouse_cords[0] <= surf2.get_offset()[0] + surf2.get_size()[0]){
                 if (e.mouse_cords[1] >= surf2.get_offset()[1] && e.mouse_cords[1] <= surf2.get_offset()[1] + surf2.get_size()[1]){
                     dragging_offset = {e.mouse_cords[0] - surf2.get_offset()[0], e.mouse_cords[1] - surf2.get_offset()[1]};
                     draging = true;
+                    return true;
                 }
             }
         }
-        if (e.kind == Kind::Text){
-            if (e.text == "c"){
-                if (e.modifier & KeyModifiers::CTRL){
-                    running = false;
-                    results = true;
-                }
-            }
-            auto itr = text_dirs.find(e.text);
-            if (itr != text_dirs.end()){
-                surf2_offset[0] += text_dirs[e.text][0];
-                surf2_offset[1] += text_dirs[e.text][1];
-                results = true;
+        if (e.key == Key::K_C){
+            if (e.modifier & KeyModifiers::CTRL){
+                running = false;
+                return true;
             }
         }
-        if (e.kind == Kind::Key){
-            auto itr = key_dirs.find(e.key);
-            if (itr != key_dirs.end()){
-                surf2_offset[0] += key_dirs[e.key][0];
-                surf2_offset[1] += key_dirs[e.key][1];
-                results = true;
-            }
+        auto itr = key_directions.find(e.key);
+        if (itr != key_directions.end()){
+            surf2_offset[0] += key_directions[e.key][0];
+            surf2_offset[1] += key_directions[e.key][1];
+            surf2.set_offset(surf2_offset[0], surf2_offset[1]);
+            return true;
         }
-        surf2.set_offset(surf2_offset[0], surf2_offset[1]);
-        return results;
+        return false;
     }
     void draw(){
         if (debug_is_shown){
@@ -356,34 +341,34 @@ public:
         surf2.fill_bg(0x10,0x50, 0x10, 200);
         surf2.fill_style(styles::UNDERLINE | styles::BOLD);
         surf2.drawRect({5, 2}, surf2.get_size(), surf2_text);
-        logger::info("[Main] starting up.");
+        logger::info("[Main] Exiting Constructor.");
     }
     ~Main(){
     }
     void run(){
         double alpha = 0.05;
-        auto start = chrono::high_resolution_clock::now(); 
+        auto start = std::chrono::high_resolution_clock::now(); 
         unsigned long frame_count {0};
         double cpf = 0.0;
         while (running){
             if (debug_is_shown){
-                auto frame_start = chrono::high_resolution_clock::now(); 
+                auto frame_start = std::chrono::high_resolution_clock::now(); 
                 if (frame_count > 0){
                     double t = tui.charactersRendered() / static_cast<double>(frame_count);
                     cpf = (alpha * t) + ((1.0 - alpha) * cpf);
-                    values["CHARACTERS_DRAWN"] = to_string(cpf);
+                    values["CHARACTERS_DRAWN"] = std::to_string(cpf);
                 }
-                values["FPS"] = to_string(clock.get_fps());
-                values["TFPS"] = to_string(fps);
-                values["RUN_TIME"] = to_string(chrono::duration_cast<chrono::milliseconds>(frame_start - start).count() / 1000.0);
-                values["FRAMES_RENDERED"] = to_string(frame_count);
-                values["FRAMES_SKIPPED"] = to_string(tui.skipedFrames());
-                values["SURFACES"] = to_string(tui.amontOfSurfaces());
-                values["THEIGHT"] = to_string(tui.getScreenSize()[1]);
-                values["TWIDTH"] = to_string(tui.getScreenSize()[0]);
-                values["TOTAL_CELLS"] = to_string(tui.getScreenSize()[0] * tui.getScreenSize()[1]);
-                values["MOUSE_X"] = to_string(clicked[0]);
-                values["MOUSE_Y"] = to_string(clicked[1]);
+                values["FPS"] = std::to_string(clock.get_fps());
+                values["TFPS"] = std::to_string(fps);
+                values["RUN_TIME"] = std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(frame_start - start).count() / 1000.0);
+                values["FRAMES_RENDERED"] = std::to_string(frame_count);
+                values["FRAMES_SKIPPED"] = std::to_string(tui.skipedFrames());
+                values["SURFACES"] = std::to_string(tui.amontOfSurfaces());
+                values["THEIGHT"] = std::to_string(tui.getScreenSize()[1]);
+                values["TWIDTH"] = std::to_string(tui.getScreenSize()[0]);
+                values["TOTAL_CELLS"] = std::to_string(tui.getScreenSize()[0] * tui.getScreenSize()[1]);
+                values["MOUSE_X"] = std::to_string(clicked[0]);
+                values["MOUSE_Y"] = std::to_string(clicked[1]);
 
             }
             draw();
@@ -393,16 +378,17 @@ public:
 };
 static void log(int level, const std::string& msg) {
     std::string level_str;
-    ofstream log("logs/debug.log", ios::app);
+    std::string color;
+    std::ofstream log("logs/debug.log", std::ios::app);
     switch (level) {
-        case LogLevel::INFO:     level_str = "INFO";     break;
-        case LogLevel::WARNING:  level_str = "WARNING";  break;
-        case LogLevel::ERROR:    level_str = "ERROR";    break;
-        case LogLevel::CRITICAL: level_str = "CRITICAL"; break;
-        case LogLevel::DEBUG:    level_str = "DEBUG";    break;
-        default:                 level_str = "UNKNOWN";  break;
+        case LogLevel::INFO:     level_str = "INFO";     color = "";                       break;
+        case LogLevel::WARNING:  level_str = "WARNING";  color = "\x1b[38;2;207;189;151m"; break;
+        case LogLevel::ERROR:    level_str = "ERROR";    color = "\x1b[38;2;222;111;145m"; break;
+        case LogLevel::CRITICAL: level_str = "CRITICAL"; color = "\x1b[38;2;255;0;0m";     break;
+        case LogLevel::DEBUG:    level_str = "DEBUG";    color = "\x1b[38;2;159;216;160m"; break;
+        default:                 level_str = "UNKNOWN";  color = "";                       break;
     }
-    log << "[" << level_str << "] " << "'" <<msg << "'" <<endl;
+    log << color << "[" << level_str << "] " << "'" <<msg << "'\x1b[0m" << std::endl;
     log.flush();
     log.close();
 }

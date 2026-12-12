@@ -226,6 +226,6 @@ void c_render::flip(std::array<int, 4> rect){
     m_end_frame(m_draw_rect[0], m_draw_rect[1]);
 }
 c_render::c_render(c_settings& settings): m_settings(settings){
-    logger::info("[Screen] Starting up");
+    logger::debug("[c_render] Exiting Constructor.");
 }
 

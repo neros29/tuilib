@@ -153,7 +153,8 @@ size_t c_input_parser_internals::paste(string_view m_buff, State& state, Data& d
             std::array<char, 2> r = core_utils::parse_csi_data(m_buff.substr(csi_start, (i - csi_start) + 1), results, seps);
             char last_byte = r[1];
             if (last_byte == '\0'){
-                logger::warn("broken csi sequence.");
+                logger::warn("[c_input_parser_internals] broken CSI sequence.");
+                dump_debug(m_buff, state, data, index, "[c_input_parser_internals] broken CSI sequence.", "paste");
             }
             if (results.size() == 1 && last_byte == '~' && results[0] == 201){
                 data.event.kind = Kind::Paste;
@@ -182,7 +183,7 @@ size_t c_input_parser_internals::ss3(string_view m_buff, State& state, Data& dat
        data.event.key = cont.ss3_map[ch];
     } 
     else {
-        logger::warn("SS3 End Byte '" + string(1, ch) + "' Is not in table.");
+        logger::warn("[c_input_parser_internals] SS3 End Byte '" + string(1, ch) + "' Is not in table.");
     }
     state = State::Ground;
     return index + 1;
@@ -262,8 +263,8 @@ size_t c_input_parser_internals::csi(string_view m_buff, State& state, Data& dat
             char end_ch = r_ch[1];
             char private_marker = r_ch[0];
             if (end_ch == '\0'){
-                logger::error("Invalid csi data.");
-                dump_debug(m_buff, state, data, index, "Invalid csi data.", "csi");
+                logger::warn("[c_input_parser_internals] Invalid CSI sequence.");
+                dump_debug(m_buff, state, data, index, "[c_input_parser_internals] Invalid CSI sequence.", "csi");
                 return m_buff.size();
             }
             if (end_ch == 'Z'){
@@ -302,8 +303,8 @@ size_t c_input_parser_internals::csi(string_view m_buff, State& state, Data& dat
                     values += ", " ;
                     values += to_string(p);
                 }
-                dump_debug(m_buff, state, data, index, " unknown csi", "csi");
-                logger::warn("CSI End Byte '" + string(1, end_ch) + "' With params '" + values + "' And private marker " + to_string(private_marker) + " is unknown");
+                dump_debug(m_buff, state, data, index, "[c_input_parser_internals] Unknown CSI sequence.", "csi");
+                logger::warn("[c_input_parser_internals] CSI End Byte '" + string(1, end_ch) + "' With params '" + values + "' And private marker " + to_string(private_marker) + " is unknown.");
             }
             state = State::Ground;
             return i + 1;
@@ -316,8 +317,8 @@ size_t c_input_parser_internals::utf8(string_view m_buff, State& state, Data& da
     char first_byte = m_buff[index];
     size_t codepoint_len = core_utils::c_utf8_byte_len(first_byte);
     if (codepoint_len > 4){
-        dump_debug(m_buff, state, data, index, "Too long Unicode code point found.", "utf8");
-        logger::warn("Too long Unicode code point found.");
+        dump_debug(m_buff, state, data, index, "[c_input_parser_internals] Too long Unicode code point found.", "utf8");
+        logger::warn("[c_input_parser_internals] Too long Unicode code point found.");
         return m_buff.size();
     }
     char codepoint[5] {first_byte, '\0', '\0', '\0', '\0'};
@@ -329,8 +330,8 @@ size_t c_input_parser_internals::utf8(string_view m_buff, State& state, Data& da
             utf8proc_int32_t cp;
             int consumed = utf8proc_iterate(reinterpret_cast<utf8proc_uint8_t*>(codepoint), codepoint_len, &cp);
             if (consumed < 0){ // invalid UTF-8
-                dump_debug(m_buff, state, data, i, "Invalid utf8 bytes.", "utf8");
-                logger::warn("Invalid utf8 bytes.");
+                dump_debug(m_buff, state, data, i, "[c_input_parser_internals] Invalid utf8 bytes.", "utf8");
+                logger::warn("[c_input_parser_internals] Invalid utf8 bytes.");
                 return m_buff.size();
             } 
             int catagory = utf8proc_category(cp);
@@ -367,7 +368,7 @@ static size_t parseInput(string& buffer, State& s, Data& d, Context& c){
             break;
         }
         if (++no_change_ider >= MAX_NO_IDX_CHANGE){
-            logger::error("Detected infinite loop.");
+            logger::warn("[c_input_parser.cpp] Detected infinite loop.");
             dump_debug(buffer, s, d, idx, "", "parseInput");
             clean_state = true;
             break;
@@ -392,7 +393,7 @@ static size_t parseInput(string& buffer, State& s, Data& d, Context& c){
                 idx = paste(buffer, s, d, c, idx);
                 break;
             default:
-                logger::error("No function defined for state: " + to_string(static_cast<uint8_t>(s)));
+                logger::warn("[c_input_parser.cpp] No function defined for state: " + to_string(static_cast<uint8_t>(s)));
                 d.exit = true;
                 clean_state = true;
         }
@@ -441,4 +442,5 @@ c_events c_input_parser::wait_events(int timeout_ms){
 
 c_input_parser::c_input_parser(c_settings& settings): m_settings(settings), m_data(m_events){
     m_fill_context();
+    logger::debug("[c_input_parser] Exiting Constructor.");
 }
