@@ -12,7 +12,7 @@
 #include <termios.h>
 #include <term.h>
 #include <sys/ioctl.h>
-#include <tuilib_types.h>
+#include "../../include/tuilib_types.h"
 
 namespace drivers {
     struct driver_contex {

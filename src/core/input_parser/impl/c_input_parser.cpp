@@ -1,8 +1,3 @@
-#include "../c_input_parser.h"
-#include "../../utils/logging.h"
-#include "../../utils/utils.h"
-#include "core/core_types.h"
-#include "tuilib_types.h"
 #include <bitset>
 #include <cstddef>
 #include <cstdint>
@@ -16,6 +11,11 @@
 #include <utf8proc.h>
 #include <utility>
 #include <vector>
+#include "../c_input_parser.h"
+#include "../../utils/logging.h"
+#include "../../utils/utils.h"
+#include "../../core_types.h"
+#include "../../../../include/tuilib_types.h"
 
 using namespace drivers;
 using namespace c_input_parser_internals;

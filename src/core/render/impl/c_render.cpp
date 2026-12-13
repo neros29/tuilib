@@ -37,7 +37,7 @@ bool c_render_internals::cell_style_equal(const core::c_cell& cell1, const core:
 void c_render_internals::genrate_ansi(const core::c_cell& ch, std::string& m_buffer){
     static std::string colors[256];
     if (colors[1].empty()){
-        for (int i = 0; i <= 255; i++){
+        for (uint16_t i = 0; i <= 255; i++){
             core_utils::add_int(colors[i], i);
             colors[i].push_back(';');
         }

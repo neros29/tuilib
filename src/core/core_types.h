@@ -1,6 +1,4 @@
 #pragma once
-#include "../../include/tuilib_types.h"
-#include "../drivers/drivers.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +7,8 @@
 #include <deque>
 #include <inttypes.h>
 #include <variant>
+#include "../../include/tuilib_types.h"
+#include "../drivers/drivers.h"
 
 namespace core {
     namespace flags {
@@ -101,8 +101,8 @@ namespace core {
         std::unordered_map<std::string, bool> events;
         std::vector<std::string> keys;
 
-        c_surface(std::array<size_t, 2> size, std::string ch, int z, std::array<int, 2> offset, int id);
-        c_surface(std::array<size_t, 2> size, std::string ch, int z, std::array<int, 2> offset);
+        c_surface(std::array<size_t, 2> i_size, std::string i_ch, int i_z, std::array<int, 2> i_offset, int i_id);
+        c_surface(std::array<size_t, 2> i_size, std::string i_ch, int i_z, std::array<int, 2> i_offset);
         c_cell& operator[](size_t x);
         const c_cell& operator[](size_t x) const;
         bool operator==(const c_surface& surf) const;

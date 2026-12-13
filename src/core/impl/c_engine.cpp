@@ -1,4 +1,3 @@
-#include "tuilib_types.h"
 #include <array>
 #include <cstddef>
 #include <vector>
@@ -7,6 +6,7 @@
 #include "../utils/logging.h"
 #include "../utils/utils.h"
 #include "../../drivers/drivers.h"
+#include "../../../include/tuilib_types.h"
 
 using namespace std;
 using namespace core;

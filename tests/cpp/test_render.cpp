@@ -2,7 +2,7 @@
 #include "../../src/core/core_types.h"
 #include "../../src/core/render/c_render.h"
 #include "../../src/core/utils/utils.h"
-#include "tuilib_types.h"
+#include "../../include/tuilib_types.h"
 
 TEST(Render, renderStanerderd){
     core::c_surfaces surfs;

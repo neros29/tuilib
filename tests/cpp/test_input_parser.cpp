@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 #include <vector>
 #include "../../src/core/input_parser/c_input_parser.h"
-#include "tuilib_types.h"
+#include "../../include/tuilib_types.h"
 
 
 using namespace c_input_parser_internals;

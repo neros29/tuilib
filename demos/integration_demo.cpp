@@ -11,7 +11,7 @@
 #include <chrono>
 #include "../src/core/utils/logging.h"
 #include "../include/tuilib.h"
-#include "tuilib_types.h"
+#include "../include/tuilib_types.h"
 
 class Events{
     Surface surf;
@@ -360,7 +360,7 @@ public:
                 }
                 values["FPS"] = std::to_string(clock.get_fps());
                 values["TFPS"] = std::to_string(fps);
-                values["RUN_TIME"] = std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(frame_start - start).count() / 1000.0);
+                values["RUN_TIME"] = std::to_string(static_cast<double>(std::chrono::duration_cast<std::chrono::milliseconds>(frame_start - start).count()) / 1000.0);
                 values["FRAMES_RENDERED"] = std::to_string(frame_count);
                 values["FRAMES_SKIPPED"] = std::to_string(tui.skipedFrames());
                 values["SURFACES"] = std::to_string(tui.amontOfSurfaces());

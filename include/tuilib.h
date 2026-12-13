@@ -1,10 +1,10 @@
 #pragma once
-#include "../src/core/core.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include "tuilib_types.h"
+#include "../src/core/core.h"
 
 class Cell{
     core::c_surface& m_surf;

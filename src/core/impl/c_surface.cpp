@@ -4,19 +4,18 @@
 #include "../core_types.h"
 #include <cassert>
 
-using namespace std;
 using namespace core;
 
-c_surface::c_surface(array<size_t, 2> size, string ch, int z, array<int, 2> offset, int id): id(id),  z(z), size(size),  offset(offset){
-    defulat_ch = ch;
+c_surface::c_surface(std::array<size_t, 2> i_size, std::string i_ch, int i_z, std::array<int, 2> i_offset, int i_id): id(i_id),  z(i_z), size(i_size),  offset(i_offset){
+    defulat_ch = i_ch;
     c_cell cell;
-    cell.set_ch(ch);
+    cell.set_ch(i_ch);
     surface.assign(size[0]*size[1], cell);
 }
-c_surface::c_surface(array<size_t, 2> size, string ch, int z, array<int, 2> offset):z(z), size(size), offset(offset) {
-    defulat_ch = ch;
+c_surface::c_surface(std::array<size_t, 2> i_size, std::string i_ch, int i_z, std::array<int, 2> i_offset):z(i_z), size(i_size), offset(i_offset) {
+    defulat_ch = i_ch;
     c_cell cell;
-    cell.set_ch(ch);
+    cell.set_ch(i_ch);
     surface.assign(size[0]*size[1], cell);
 }
 
