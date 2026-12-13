@@ -60,7 +60,7 @@ namespace core {
       std::string m_buff;
       c_input_parser_internals::Context m_cont;
       c_input_parser_internals::Data m_data;
-      c_input_parser_internals::State m_state;
+      c_input_parser_internals::State m_state = c_input_parser_internals::State::Ground;
 
     public:
       c_input_parser(c_settings &settings);
