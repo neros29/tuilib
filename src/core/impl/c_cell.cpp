@@ -1,8 +1,10 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <algorithm>
+#include <utf8proc.h>
 #include "../core_types.h"
 
 using namespace core;
@@ -24,30 +26,57 @@ void c_cells::set_ch(c_cell& cell, std::string_view data){
         if (i >= data.size()){
             break;
         }
-        cell.ch |= static_cast<uint64_t>((unsigned char)data[i]) << (i * 8);
+        cell.ch |= static_cast<uint32_t>((unsigned char)data[i]) << (i * 8);
     }
 }
 void c_cells::set_ch(c_cell& cell, char ch){
     cell.ch = 0;
-    cell.ch = static_cast<uint64_t>(ch);
+    cell.ch = static_cast<uint32_t>(ch);
 }
 std::string c_cells::get_ch(const c_cell& cell) const{
     if (cell.flags & core::flags::LONG_STR){
         return m_long_strings[cell.ch];
     }
     std::array<char, 4> values;
-    uint64_t value = cell.ch;
+    uint32_t value = cell.ch;
     for (size_t i = 0; i < 4; i ++){
         values[i] = static_cast<char>((value >> (i * 8)) & 0xff);
     }
     return std::string(values.data());
 }
-static constexpr uint64_t SPACE_VAL = static_cast<uint64_t>(' ');
+constexpr uint32_t unicode_space(const char* space){
+    uint32_t value = 0;
+    for (size_t i = 0; i < 4; i ++){
+        if (space[i] == '\0'){
+            break;
+        }
+        value |= static_cast<uint32_t>((unsigned char)space[i]) << (i * 8);
+    }
+    return value;
+}
 bool c_cells::is_space(const c_cell& cell) const{
     if (cell.flags & core::flags::LONG_STR){
         return false;
     }
-    return cell.ch == SPACE_VAL;
+    if ('!' <= cell.ch  && cell.ch <= '~'){
+        return false;
+    }
+    if (cell.ch == static_cast<uint32_t>(' ') || cell.ch == unicode_space("　")){
+        return true;
+    }
+    utf8proc_uint8_t buff[4] = {
+        static_cast<utf8proc_uint8_t>((cell.ch >> 0) & 0xff),
+        static_cast<utf8proc_uint8_t>((cell.ch >> 8) & 0xff),
+        static_cast<utf8proc_uint8_t>((cell.ch >> 16) & 0xff),
+        static_cast<utf8proc_uint8_t>((cell.ch >> 24) & 0xff)
+    };
+    utf8proc_int32_t cp;
+    int consumed = utf8proc_iterate(buff, 4, &cp);
+    if (consumed < 0){ // invalid UTF-8
+        return false;
+    } 
+    int catagory = utf8proc_category(cp);
+    return catagory == UTF8PROC_CATEGORY_ZS;
 }
 
 void c_cell::clear(){

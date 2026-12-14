@@ -132,13 +132,15 @@ void c_render::m_end_frame(int x, int y){
 
 void c_render::m_draw(int x, int y, const core::c_cell& cell){
         if (cell.flags & ::flags::PLACEHOLDER){
+            m_cursor_loc[0] = -2;
             return;
         }
         if (!(m_cursor_loc[0] + 1 == x && m_cursor_loc[1] == y)){ 
-            // this optimization only works for one extra character since it is never updating were the cursor is after a move. I however think there is a bug 
-            // were when i do increment by one for each character drawn it leaves characters behind somehow.
             move_cursor(x, y);
-        } 
+        }
+        else {
+            m_cursor_loc[0] += 1;
+        }
         if (cell_style_equal(cell, m_lastcell)){
             if (cell.ch != 0){
                 m_buff.append(m_settings.cells->get_ch(cell));

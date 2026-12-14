@@ -32,6 +32,24 @@ TEST(c_cell, is_space){
     cell_funcs.set_ch(cell, ' ');
     EXPECT_TRUE(cell_funcs.is_space(cell));
 }
+TEST(c_cell, is_spaceWide){
+    core::c_cell cell;
+    core::c_cells cell_funcs;
+    cell_funcs.set_ch(cell, "　");
+    EXPECT_TRUE(cell_funcs.is_space(cell));
+}
+TEST(c_cell, is_spaceNewLine){
+    core::c_cell cell;
+    core::c_cells cell_funcs;
+    cell_funcs.set_ch(cell, "\n");
+    EXPECT_TRUE(!cell_funcs.is_space(cell));
+}
+TEST(c_cell, is_spaceTab){
+    core::c_cell cell;
+    core::c_cells cell_funcs;
+    cell_funcs.set_ch(cell, "\t");
+    EXPECT_TRUE(!cell_funcs.is_space(cell));
+}
 TEST(c_cell, setAndGetUnicode){
     core::c_cell cell;
     core::c_cells cell_funcs;
