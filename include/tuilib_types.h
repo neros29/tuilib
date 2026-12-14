@@ -15,6 +15,10 @@ namespace drivers {
         constexpr uint16_t NORMAL = MOUSE_DRAG_MOVEMENT | APPLICATION | STANDARD | KITTY_INPUT_DECIED;
     }
 }
+namespace flags{
+    constexpr uint16_t PLACEHOLDER = 1 << 1;
+    constexpr uint16_t FORCE_WRITE = 1 << 2;
+};
 namespace styles{
     constexpr uint16_t NONE =          0;
     constexpr uint16_t BOLD =          1 << 0;

@@ -20,13 +20,6 @@ PYBIND11_MODULE(pytuilib, m) {
     // Character
     // -----------------
     py::class_<Cell>(m, "Cell", py::dynamic_attr())
-        .def(
-            py::init([](core::c_surface& surf, core::c_cell& cell){
-                return Cell(surf, cell); 
-            }), 
-            py::arg("surf"),
-            py::arg("cell")
-        )
         .def("set_bg", [](Cell& self, uint8_t r, uint8_t g, uint8_t b, uint8_t a){
                 return self.set_bg(r, g, b, a);
                 }, 
@@ -39,26 +32,14 @@ PYBIND11_MODULE(pytuilib, m) {
                 return self.set_style(static_cast<uint16_t>(style));
                 }, py::arg("style"))
         .def("set_ch", &Cell::set_ch, py::arg("ch"));
-        // raw fields (handy from Python)
 
     // -----------------
     // Surface
     // -----------------
     py::class_<Surface>(m, "Surface", py::dynamic_attr())
-        .def(
-            py::init([](std::array<int, 2> size,
-                        std::string ch,
-                        int z,
-                        std::array<int, 2> offset) {
-                return Surface({static_cast<size_t>(size[0]), static_cast<size_t>(size[1])}, std::move(ch), z, offset);
-            }),
-            py::arg("size"),
-            py::arg("ch") = " ",
-            py::arg("z") = 0,
-            py::arg("offset") = std::array<int, 2>{0, 0}
-        )
         .def("fill_bg", &Surface::fill_bg, py::arg("r"), py::arg("g"), py::arg("b"), py::arg("a"))
         .def("fill_fg", &Surface::fill_fg, py::arg("r"), py::arg("g"), py::arg("b"), py::arg("a"))
+        .def("fill_ch", &Surface::fill_ch, py::arg("ch"))
         .def("fill_style", [](Surface& self, uint32_t style){
                 return self.fill_style(static_cast<uint16_t>(style));
                 }, py::arg("style"))
@@ -113,7 +94,4 @@ PYBIND11_MODULE(pytuilib, m) {
     	.def_property_readonly("text", [](Event& self){return self.text;})
     	.def_property_readonly("key", [](Event& self){return static_cast<int>(self.key);})
     	.def_property_readonly("modifer", [](Event& self){return static_cast<int>(self.modifier);});
-    // -----------------
-    // Label (safe wrapper)
-    // -----------------
 }

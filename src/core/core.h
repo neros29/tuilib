@@ -23,10 +23,9 @@ namespace core{
     private:
         core::c_surfaces m_surfaces;
         drivers::default_driver_factory df;
+        core::c_cells m_cells;
 
         c_settings m_settings;
-
-
         bool m_isSurfaceSorted;
         void m_sortSurfaces();
 
@@ -53,7 +52,7 @@ namespace core{
         std::array<int, 2> get_cursor_pos();
         void set_draw_rect(std::array<int, 4> rect);
         void cleanup();
-        c_surface* addSurface(std::array<size_t, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1);
+        c_surface& addSurface(std::array<size_t, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1);
         void renderTick();
         void inputTick(int wait_input_ms = -1);
         std::array<size_t, 2> getScreenSize();

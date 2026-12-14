@@ -4,8 +4,8 @@
 
 namespace c_render_internals {
     bool cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell2);
-    void genrate_ansi(const core::c_cell& ch, std::string& m_buffer);
-    void render(core::c_surfaces& surfs, std::array<size_t, 2> size, std::vector<core::c_cell>& screen);
+    void genrate_ansi(core::c_settings& settings, const core::c_cell& cell, std::string& m_buffer);
+    void render(core::c_settings& settings, std::array<size_t, 2> size, std::vector<core::c_cell>& screen);
 }
 namespace core {
     class c_render {

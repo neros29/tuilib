@@ -1,156 +1,78 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <new>
-#include <stdexcept>
 #include <string>
-#include <variant>
+#include <algorithm>
 #include "../core_types.h"
 
-using namespace std;
 using namespace core;
-using namespace drivers;
 
-static std::array<uint8_t, 3> m_int2arr(const uint64_t color) {
-    return {
-        static_cast<uint8_t>((color >> 0)  & 0xff),
-        static_cast<uint8_t>((color >> 16)  & 0xff),
-        static_cast<uint8_t>((color >> 32) & 0xff),
-    };
-}
-static void m_clear(uint64_t& color){
-    color = 0;
-}
-static void m_arr2int(uint64_t& color, std::array<uint8_t, 3> arr){
-    m_clear(color);
-    color |= static_cast<uint64_t>(arr[0]) << 0; 
-    color |= static_cast<uint64_t>(arr[1]) << 16; 
-    color |= static_cast<uint64_t>(arr[2]) << 32; 
-}
-
-void c_cell::set_fg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha){
-    m_fg_a = alpha;
-    m_arr2int(m_fg, {red, green, blue});
-}
-
-void c_cell::set_ifg(uint64_t value){
-    m_fg = value;
-}
-void c_cell::set_bg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha){
-    m_bg_a = alpha;
-    m_arr2int(m_bg, {red, green, blue});
-}
-void c_cell::set_ibg(uint64_t value){
-    m_bg = value;
-}
-void c_cell::set_ibga(uint8_t a){
-    m_bg_a = a;
-}
-void c_cell::set_ifga(uint8_t a){
-    m_fg_a = a;
-}
-void c_cell::set_ch(std::string_view chi){
-    if (chi.size() < 8){
-        array<char, 8> data;
-        for (size_t i = 0; i < 8; i ++){
-            if (i < chi.size()){
-                data[i] = chi[i];
-            } else {
-                data[i] = '\0';
-            }
+void c_cells::set_ch(c_cell& cell, std::string_view data){
+    cell.ch = 0;
+    if (data.size() >= 4){
+        auto it = std::find(m_long_strings.begin(), m_long_strings.end(), data);
+        if (it != m_long_strings.end()){
+            cell.ch = std::distance(m_long_strings.begin(), it);
+        } else {
+            m_long_strings.push_back(std::string(data));
+            cell.ch = m_long_strings.size() - 1;
         }
-        m_ch = data;
-    } else {
-        m_ch = new std::string(chi);
+        cell.flags |= core::flags::LONG_STR;
+        return;
+    }
+    for (size_t i = 0; i < 4; i ++){
+        if (i >= data.size()){
+            break;
+        }
+        cell.ch |= static_cast<uint64_t>((unsigned char)data[i]) << (i * 8);
     }
 }
-void c_cell::set_ch(char chi){
-    array<char, 8> data = {chi, '\0'};
-    m_ch = data;
+void c_cells::set_ch(c_cell& cell, char ch){
+    cell.ch = 0;
+    cell.ch = static_cast<uint64_t>(ch);
 }
-std::string c_cell::get_ch() const{
-    if (holds_alternative<std::monostate>(m_ch)){
-        return " ";
+std::string c_cells::get_ch(const c_cell& cell) const{
+    if (cell.flags & core::flags::LONG_STR){
+        return m_long_strings[cell.ch];
     }
-    else if (auto v = std::get_if<std::array<char, 8>>(&m_ch)){
-        return std::string(v->data());
+    std::array<char, 4> values;
+    uint64_t value = cell.ch;
+    for (size_t i = 0; i < 4; i ++){
+        values[i] = static_cast<char>((value >> (i * 8)) & 0xff);
     }
-    return std::string(*std::get<std::string*>(m_ch));
+    return std::string(values.data());
+}
+static constexpr uint64_t SPACE_VAL = static_cast<uint64_t>(' ');
+bool c_cells::is_space(const c_cell& cell) const{
+    if (cell.flags & core::flags::LONG_STR){
+        return false;
+    }
+    return cell.ch == SPACE_VAL;
 }
 
-// get fg
-std::array<uint8_t, 3> c_cell::get_fg() const{
-    return m_int2arr(m_fg);
-}
-uint64_t c_cell::get_ifg() const{
-    return m_fg;
-}
-// get bg
-std::array<uint8_t, 3> c_cell::get_bg() const{
-    return m_int2arr(m_bg);
-}
-uint64_t c_cell::get_ibg() const{
-    return m_bg;
+void c_cell::clear(){
+    ch = 0;
+    fg = {0, 0, 0, 0};
+    bg = {0, 0, 0, 0};
+    flags = 0;
+    style = 0;
 }
 
-// get alpha
-uint8_t c_cell::get_ibga() const{
-    return m_bg_a;
-}
-uint8_t c_cell::get_ifga() const{
-    return m_fg_a;
-}
-// set style
-void c_cell::set_style(uint16_t flags){
-    m_flags = (m_flags & ~flags::STYLE_MASK) | ((static_cast<uint32_t>(flags) << flags::STYLE_SHIFT) & flags::STYLE_MASK);
-}
-void c_cell::or_style(uint16_t flags){
-    m_flags = m_flags | ((static_cast<uint32_t>(flags) << flags::STYLE_SHIFT) & flags::STYLE_MASK);
-}
 // get style and flags
-uint16_t c_cell::get_style() const{
-    return static_cast<uint16_t>((m_flags & flags::STYLE_MASK) >> flags::STYLE_SHIFT);
-}
-void c_cell::set_flags(uint16_t flags){
-    m_flags = (m_flags & ~flags::SYSTEM_MASK) | (static_cast<uint32_t>(flags) << flags::SYSTEM_SHIFT);
-};
-void c_cell::or_flags(uint16_t flags){
-    m_flags = m_flags | (static_cast<uint32_t>(flags) << flags::SYSTEM_SHIFT);
-}
-uint16_t c_cell::get_flags() const{
-    return static_cast<uint16_t>((m_flags & flags::SYSTEM_MASK) >> flags::SYSTEM_SHIFT);
-}
-bool c_cell::is_def(std::string_view type) const{
-    if (type == "ch"){
-        return std::get_if<std::monostate>(&m_ch);
-    }
-    else if (type == "fg"){
-        return !(m_fg_a);
-    }
-    else if (type == "bg"){
-        return !(m_bg_a);
-    }
-    else {
-        throw invalid_argument{"You must pass eather ch, fg, or bg into get_def."};
-    }
-}
 bool c_cell::operator ==(const c_cell& chi) const{
-    if (chi.m_bg != m_bg){
+    if (chi.ch != ch){
         return false;
     }
-    if (chi.m_bg_a != m_bg_a){
+    if (chi.bg != bg){
         return false;
     }
-    if (chi.m_fg_a != m_fg_a){
+    if (chi.fg != fg){
         return false;
     }
-    if (chi.m_fg != m_fg){
+    if (chi.flags != flags){
         return false;
     }
-    if (chi.m_ch != m_ch){
-        return false;
-    }
-    if (chi.m_flags != m_flags){
+    if (chi.style != style){
         return false;
     }
     return true;
@@ -158,15 +80,4 @@ bool c_cell::operator ==(const c_cell& chi) const{
 
 bool c_cell::operator !=(const c_cell& chi) const{
     return  !c_cell::operator==(chi);
-}
-void c_cell::clear(){
-    if (holds_alternative<std::string*>(m_ch)){
-        delete std::get<std::string*>(m_ch);
-    }
-    m_fg = 0;
-    m_bg = 0;
-    m_bg_a = 0;
-    m_fg_a = 0;
-    m_ch = std::monostate();
-    m_flags = styles::NONE;
 }

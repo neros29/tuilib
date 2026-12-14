@@ -86,19 +86,20 @@ if(BUILD_TESTING)
     find_package(GTest REQUIRED)
     include(GoogleTest)
 
-    add_executable(unit_tests_input
+    add_executable(unit_tests
         tests/cpp/test_input_parser.cpp
         tests/cpp/test_utils.cpp
         tests/cpp/test_main.cpp
         tests/cpp/test_render.cpp
+        tests/cpp/test_cell.cpp
     )
-    target_compile_features(unit_tests_input PUBLIC cxx_std_20)
+    target_compile_features(unit_tests PUBLIC cxx_std_20)
 
-    target_link_libraries(unit_tests_input
+    target_link_libraries(unit_tests
         PRIVATE
             GTest::gtest_main
             tuilib
     )
 
-    gtest_discover_tests(unit_tests_input)
+    gtest_discover_tests(unit_tests)
 endif()

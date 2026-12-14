@@ -6,88 +6,66 @@
 #include <functional>
 #include <deque>
 #include <inttypes.h>
-#include <variant>
 #include "../../include/tuilib_types.h"
 #include "../drivers/drivers.h"
 
 namespace core {
     namespace flags {
-        constexpr uint16_t PLACEHOLDER = 1 << 0;
-
-        constexpr uint32_t STYLE_MASK = 0x0000FFFF; // Bits 0-15 are 1, others are 0
-        constexpr uint32_t SYSTEM_MASK = 0xFFFF0000; // Bits 16-31 are 1, others are 0
-        // The Shifts: used to move values into their designated slots
-        constexpr int STYLE_SHIFT = 0;
-        constexpr int SYSTEM_SHIFT = 16;
+        constexpr uint16_t LONG_STR = 1 << 0;
     }
 
+    struct c_cell { // keep c_cell at 16 bytes so it's a factor of 64.
+        std::array<uint8_t, 4> fg{0, 0, 0, 0};
+        std::array<uint8_t, 4> bg{0, 0, 0, 0};
 
-    struct c_cell {
-        uint64_t m_fg {0};
-        uint64_t m_bg {0};
-
-        uint8_t m_bg_a {0};
-        uint8_t m_fg_a {0};
-        std::variant<std::monostate, std::array<char, 8>, std::string*> m_ch;
-        uint32_t m_flags = styles::NONE;
-    public:
-        c_cell(){}
-        c_cell(std::array<uint8_t, 4> bg, std::array<uint8_t, 4> fg, std::string ch, uint16_t styles, uint16_t flags){
-            set_bg(bg[0], bg[1], bg[2], bg[3]);
-            set_fg(fg[0], fg[1], fg[2], fg[3]);
-            set_ch(ch);
-            set_flags(flags);
-            set_style(styles);
-        }
-        // setFg
-        void set_fg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha = 255);
-        void set_ifg(uint64_t value);
-        // setBg
-        void set_bg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha = 255);
-        void set_ibg(uint64_t value);
-
-        void set_ch(std::string_view chi);
-        void set_ch(char chi);
-
-        void set_style(uint16_t flag);
-
-        void set_ifga(uint8_t a);
-        void set_ibga(uint8_t a);
-
-        void or_style(uint16_t flag);
-        uint16_t get_style() const;
-
-        void set_flags(uint16_t flag);
-        void or_flags(uint16_t flag);
-
-        uint16_t get_flags() const;
-
-        bool is_def(std::string_view value) const;
-        //set ch
-        
-        std::string get_ch() const;
-
-        std::array<uint8_t, 3> get_fg() const;
-        uint64_t get_ifg() const;
-
-        std::array<uint8_t, 3> get_bg() const;
-        uint64_t get_ibg() const;
-
-        uint8_t get_ifga() const;
-        uint8_t get_ibga() const;
+        uint32_t ch {0};
+        uint16_t flags {0};
+        uint16_t style {0};
 
         void clear();
-
-        // operators
-        bool operator == (const c_cell& ch) const;
-        bool operator != (const c_cell& ch) const;
+        bool operator ==(const c_cell& chi) const;
+        bool operator !=(const c_cell& chi) const;
     };
 
-    class c_surface {
-    public:
+    class c_cells{
+        private:
+            std::vector<std::string> m_long_strings {"Nothing is here."}; // put one element in the array since a index of 0 is a empty ch.
+        public:
+        std::string get_ch(const c_cell& cell) const;
+        bool is_space(const c_cell& cell) const;
+        void set_ch(c_cell& cell, std::string_view data);
+        void set_ch(c_cell& cell, char ch);
+    };
+
+    class c_surfaces;
+
+    struct c_settings {
+        drivers::driver* driver;
+        c_surfaces* surfaces;
+        c_cells* cells;
+        uint16_t engine_flags;
+        c_settings(drivers::driver& d, c_surfaces& s, c_cells& c, uint16_t ef): driver(&d), surfaces(&s), cells(&c), engine_flags(ef){}
+        c_settings(const c_settings& other)
+            : driver(other.driver),
+            surfaces(other.surfaces),
+            cells(other.cells),
+            engine_flags(other.engine_flags)
+        {}
+        c_settings& operator=(c_settings& c){
+            if (this != &c){
+                driver = c.driver;
+                surfaces = c.surfaces;
+                cells = c.cells;
+                engine_flags = c.engine_flags;
+            }
+            return *this;
+        }
+    };
+
+    struct c_surface {
         int id;
+        c_settings& settings;
         std::vector<c_cell> surface;
-        std::vector<c_cell> m_old;
         std::function<bool(Event)> inputFunc {nullptr};
         int z{0};
         bool m_dirty = true;
@@ -98,11 +76,39 @@ namespace core {
 
         std::string defulat_ch = {" "};
 
-        std::unordered_map<std::string, bool> events;
-        std::vector<std::string> keys;
-
-        c_surface(std::array<size_t, 2> i_size, std::string i_ch, int i_z, std::array<int, 2> i_offset, int i_id);
-        c_surface(std::array<size_t, 2> i_size, std::string i_ch, int i_z, std::array<int, 2> i_offset);
+        c_surface(c_settings& i_settings, std::array<size_t, 2> i_size, std::string i_ch, int i_z, std::array<int, 2> i_offset, int i_id): id(i_id), settings(i_settings), z(i_z), size(i_size), offset(i_offset){
+            defulat_ch = i_ch;
+            c_cell cell;
+            settings.cells->set_ch(cell, i_ch);
+            surface.assign(size[0]*size[1], cell);
+        }
+        c_surface(const c_surface& other)
+                : id(other.id),
+                settings(other.settings),
+                surface(other.surface),
+                inputFunc(other.inputFunc),
+                z(other.z),
+                m_dirty(other.m_dirty),
+                size(other.size),
+                offset(other.offset),
+                mouse_cords(other.mouse_cords),
+                defulat_ch(other.defulat_ch)
+            {}
+        c_surface& operator=(c_surface& c){
+            if (this != &c){
+                id = c.id;
+                settings = c.settings;
+                surface = c.surface;
+                inputFunc = c.inputFunc;
+                z = c.z;
+                m_dirty = c.m_dirty;
+                size = c.size;
+                offset = c.offset;
+                mouse_cords = c.mouse_cords;
+                defulat_ch = c.defulat_ch;
+            }
+            return *this;
+        }
         c_cell& operator[](size_t x);
         const c_cell& operator[](size_t x) const;
         bool operator==(const c_surface& surf) const;
@@ -136,7 +142,7 @@ namespace core {
             private:
                 std::vector<c_surface*>::iterator m_it;
             };
-        c_surface* add(std::array<size_t, 2> size, std::string ch, int z, std::array<int, 2> offset);
+        c_surface& add(c_settings& settings, std::array<size_t, 2> size, std::string ch, int z, std::array<int, 2> offset);
         void sort();
         size_t size();
         SurfaceIterator begin();
@@ -149,9 +155,4 @@ namespace core {
         std::array<int, 2> focus = {-1, -1};
     };
     
-    struct c_settings {
-        drivers::driver& driver;
-        c_surfaces& surfaces;
-        uint16_t engine_flags;
-    };
 }

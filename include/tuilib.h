@@ -9,85 +9,85 @@
 class Cell{
     core::c_surface& m_surf;
     core::c_cell& m_cell;
-    public:
+    core::c_settings& m_settings;
+public:
 
-    Cell(core::c_surface& c_surface, core::c_cell& c_cell): m_surf(c_surface), m_cell(c_cell){}
+    Cell(core::c_surface& c_surface, core::c_cell& c_cell): m_surf(c_surface), m_cell(c_cell), m_settings(m_surf.settings){}
 
     Cell(const Cell&) = delete;
     Cell& operator=(const Cell&) = delete;
 
-    Cell(const Cell&& cell): m_surf(cell.m_surf), m_cell(cell.m_cell){}
-    Cell& operator=(const Cell&& cell){
-        m_cell = cell.m_cell;
-        m_surf = cell.m_surf;
+    Cell(Cell&& cell): m_surf(cell.m_surf), m_cell(cell.m_cell), m_settings(m_surf.settings){}
+    Cell& operator=(Cell&& cell){
+        if (this != &cell){
+            m_cell = cell.m_cell;
+            m_surf = cell.m_surf;
+            m_settings = cell.m_settings;
+        }
         return *this;
-    }
+    };
 
     void set_fg(std::array<uint8_t, 4> color){
-        m_cell.set_fg(color[0], color[1], color[2], color[3]);
+        m_cell.fg = color;
         m_surf.m_dirty = true;
     }
     void set_fg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha = 255){
-        m_cell.set_fg(red, green, blue, alpha);
+        m_cell.fg = {red, green, blue, alpha};
         m_surf.m_dirty = true;
     }
     void set_bg(std::array<uint8_t, 4> color){
-        m_cell.set_bg(color[0], color[1], color[2], color[3]);
+        m_cell.bg = color;
         m_surf.m_dirty = true;
     }
     void set_bg(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha = 255){
-        m_cell.set_bg(red, green, blue, alpha);
+        m_cell.bg = {red, green, blue, alpha};
         m_surf.m_dirty = true;
     }
     void set_ch(std::string chi){
-        m_cell.set_ch(chi);
+        m_settings.cells->set_ch(m_cell, chi);
         m_surf.m_dirty = true;
     }
     void set_style(uint16_t style){
         m_surf.m_dirty = true;
-        m_cell.set_style(style);
+        m_cell.style = style;
     }
     void or_style(uint16_t style){
         m_surf.m_dirty = true;
-        m_cell.or_style(style);
+        m_cell.style |= style;
     }
-    void or_flags(uint16_t style){
+    void or_flags(uint16_t flags){
         m_surf.m_dirty = true;
-        m_cell.or_flags(style);
+        m_cell.flags |= flags;
     }
     std::string get_ch() const{
-        return m_cell.get_ch();
+        return m_settings.cells->get_ch(m_cell);
     }
     std::array<uint8_t, 4> get_fg() const{
-        uint8_t a = m_cell.get_ifga();
-        std::array<uint8_t, 3> c = m_cell.get_fg();
-        return {c[0], c[1], c[2], a};
+        return m_cell.fg;
     }
     std::array<uint8_t, 4> get_bg() const{
-        uint8_t a = m_cell.get_ibga();
-        std::array<uint8_t, 3> c = m_cell.get_bg();
-        return {c[0], c[1], c[2], a};
+        return m_cell.bg;
     }
     uint16_t get_style() const{
-        return m_cell.get_style();
+        return m_cell.style;
     }
 };
 
 class Surface{
 private:
-    core::c_surface* m_is;
-    bool m_del = false;
+    core::c_surface& m_is;
+    core::c_settings m_settings;
 public:
     int id;
-    Surface(core::c_surface* is);
-    Surface(std::array<size_t, 2> size, std::string ch, int z, std::array<int, 2> offset);
+    Surface(core::c_surface& is);
     ~Surface();
-    Surface();
+
     Surface(Surface&& surf);
     Surface& operator=(Surface&&);
 
     Surface(const Surface& surf) = delete;
     Surface& operator=(const Surface&) = delete;
+
     Cell operator[](int x);
     const Cell operator[](int x) const;
 
@@ -95,13 +95,14 @@ public:
 
     void fill_bg(int r, int g, int b, int a = 255);
     void fill_fg(int r, int g, int b, int a = 255);
+    void fill_ch(std::string_view str);
     void fill_style(uint32_t s);
 
     void set_z(int z);
     int get_z() const;
 
     std::array<int, 2> get_mouse_pos() const{
-        return m_is->mouse_cords;
+        return m_is.mouse_cords;
     }
 
     void set_offset(int x, int y);
@@ -117,8 +118,7 @@ class TuiLib{
 private:
     core::c_engine engine;
 public:
-    TuiLib(std::array<int, 4> draw_rect = {-1, -1, -1, -1}, std::string input_str = "/dev/stdin", std::string ouput_str = "/dev/stdout", uint16_t engine_flags = 0, uint16_t driver_flags = drivers::setup_flags::NORMAL): engine(input_str, ouput_str, draw_rect, engine_flags, driver_flags){
-    }
+    TuiLib(std::array<int, 4> draw_rect = {-1, -1, -1, -1}, std::string input_str = "/dev/stdin", std::string ouput_str = "/dev/stdout", uint16_t engine_flags = 0, uint16_t driver_flags = drivers::setup_flags::NORMAL): engine(input_str, ouput_str, draw_rect, engine_flags, driver_flags){}
     int amontOfSurfaces(){
         return engine.amontOfSurfaces();
     }
