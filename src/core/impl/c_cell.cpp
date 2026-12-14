@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <utf8proc.h>
 #include "../core_types.h"
+#include "tuilib_types.h"
 
 using namespace core;
 
@@ -55,7 +56,7 @@ constexpr uint32_t unicode_space(const char* space){
     return value;
 }
 bool c_cells::is_space(const c_cell& cell) const{
-    if (cell.flags & core::flags::LONG_STR){
+    if (cell.flags & core::flags::LONG_STR || is_multy_cel(cell)){
         return false;
     }
     if ('!' <= cell.ch  && cell.ch <= '~'){
@@ -77,6 +78,23 @@ bool c_cells::is_space(const c_cell& cell) const{
     } 
     int catagory = utf8proc_category(cp);
     return catagory == UTF8PROC_CATEGORY_ZS;
+}
+
+int c_cells::set_multy_cell(c_cell& cell, c_multy_cell mc){
+    m_multy_cells.push_back(mc);
+    cell.ch = m_multy_cells.size() - 1;
+    cell.flags |= ::flags::MULTY_CELL;
+    return cell.ch;
+}
+void c_cells::set_multy_cell_idx(c_cell& cell, int idx){
+    cell.ch = idx;
+    cell.flags |= ::flags::MULTY_CELL;
+}
+c_multy_cell& c_cells::get_multy_cell(const c_cell& cell){
+    return m_multy_cells[cell.ch];
+}
+bool c_cells::is_multy_cel(const c_cell& cell) const{
+    return cell.flags & ::flags::MULTY_CELL;
 }
 
 void c_cell::clear(){
@@ -110,3 +128,4 @@ bool c_cell::operator ==(const c_cell& chi) const{
 bool c_cell::operator !=(const c_cell& chi) const{
     return  !c_cell::operator==(chi);
 }
+

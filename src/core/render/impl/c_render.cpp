@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <string>
 #include <sys/types.h>
+#include <unordered_map>
 #include <vector>
 #include <sys/ioctl.h>
 #include <math.h>
@@ -69,7 +70,8 @@ void c_render_internals::genrate_ansi(c_settings& settings, const core::c_cell& 
         m_buffer += " ";
     }
 }
-void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size, std::vector<c_cell>& screen){
+void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size, std::vector<c_cell>& screen, std::unordered_map<uint32_t, int>& multy_cell_count, std::unordered_map<uint32_t, std::array<uint8_t, 4>>& multy_cell_color){
+    multy_cell_count.clear();
     for (size_t y = 0; y < size[1]; y ++){
         size_t y_offset = y * size[0];
         for (size_t x = 0; x < size[0]; x ++){
@@ -83,7 +85,6 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
                     if (static_cast<size_t>(r_x) < surf.size[0] && static_cast<size_t>(r_y) < surf.size[1]){
                         size_t index = surf.size[0] * r_y + r_x;
                         const c_cell& currentCell = surf[index];
-
                         if (newCell.ch == 0 && currentCell.ch != 0 && !settings.cells->is_space(currentCell)){
                             newCell.ch = currentCell.ch;
                             newCell.style = currentCell.style;
@@ -93,7 +94,7 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
                             } else {
                                 newCell.fg = currentCell.fg;
                             }
-                        } 
+                        }
                         if (newCell.bg[3] > 0){
                             newCell.bg = core_utils::c_blend_colors(newCell.bg, currentCell.bg);
                         } else {
@@ -110,6 +111,14 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
                             break;
                         }
                     }
+                }
+            }
+            if (settings.cells->is_multy_cel(newCell)){
+                if (multy_cell_count.find(newCell.ch) != multy_cell_count.end() && multy_cell_color[newCell.ch] == newCell.bg){
+                    multy_cell_count[newCell.ch] += 1;
+                } else {
+                    multy_cell_count[newCell.ch] = 1; // one indexed.
+                    multy_cell_color[newCell.ch] = newCell.bg;
                 }
             }
         }
@@ -188,28 +197,43 @@ void c_render::clear(){
 
 void c_render::flip(std::array<int, 4> rect){
     m_initScreen(rect);
-    render(m_settings, m_size, m_screen);
+    render(m_settings, m_size, m_screen, m_multy_cell_count, m_multy_cell_color);
     m_setup_frame();
     c_cell empty_cell;
     m_settings.cells->set_ch(empty_cell, m_defaultCh);
     for (size_t i = 0; i < m_screen.size(); i++){
         int y = i / m_size[0] + m_draw_rect[1];
         int x = i % m_size[0] + m_draw_rect[0];
-        if (m_screen[i] != m_lastScreen[i] || m_dirty){
-            if (m_screen[i].flags & ::flags::PLACEHOLDER){ // Don't render anything if it's a place holder cell.
-                int last = i - 1; 
-                if (last < 0){ // Make sure that last is not negative.
-                    continue;
+        if (m_screen[i] != m_lastScreen[i] || m_dirty || m_settings.cells->is_multy_cel(m_screen[i])){
+            if (m_settings.cells->is_multy_cel(m_screen[i])){ // Don't render anything if it's a place holder cell.
+                if (m_settings.cells->is_multy_cel(m_screen[i])){
+                    c_multy_cell& c = m_settings.cells->get_multy_cell(m_screen[i]);
+                    int total = m_multy_cell_count[m_screen[i].ch];
+                    if ( total == -1){
+                        continue;
+                    } 
+                    else {
+                        empty_cell.bg = m_screen[i].bg;
+                        empty_cell.fg = m_screen[i].fg;
+                        empty_cell.style = m_screen[i].style;
+                        empty_cell.flags = m_screen[i].flags;
+                        if (total >= c.count){
+                            m_settings.cells->set_ch(empty_cell, c.data);
+                            m_multy_cell_count[m_screen[i].ch] = -1;
+                        } else {
+                            m_settings.cells->set_ch(empty_cell, " ");
+                        }
+                        if (c.cords[0] == -1){
+                            m_draw(x, y, empty_cell);
+                        } else {
+                            m_draw(c.cords[0], c.cords[1], empty_cell);
+                        }
+                    }
                 }
-                int ly = last / m_size[0] + m_draw_rect[1];
-                int lx = last % m_size[0] + m_draw_rect[0]; 
-                empty_cell.bg = m_screen[i].bg;
-                empty_cell.fg = m_screen[i].fg;
-                m_draw(x, y, empty_cell); // clear PLACEHOLDER cell.
-                m_draw(lx, ly, m_screen[last]); // make sure to draw the previous cell to make sure and remove any old characters blocking the unicode in the place holder cell.
-                continue;
+            } 
+            else {
+                m_draw(x, y, m_screen[i]);
             }
-            m_draw(x, y, m_screen[i]);
         } 
     }
     m_lastScreen.swap(m_screen);

@@ -11,6 +11,7 @@
 #include "../../include/tuilib.h"
 #include "../core/utils/utils.h"
 #include "../core/core_types.h"
+#include "tuilib_types.h"
 
 using namespace std;
 using namespace core;
@@ -204,6 +205,7 @@ void Surface::drawRect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, 
         } else {
             line = "";
         }
+        int place_holder_value = 0;
         int place_holder = 0;
         size_t str_idx = 0;
         for (size_t x = top_l[0]; x < width; x ++){
@@ -211,16 +213,22 @@ void Surface::drawRect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, 
             c_cell& cell = m_is.surface[idx];
             if (place_holder > 0){
                 place_holder --;
-                m_settings.cells->set_ch(cell, 'X'); // place holder just for debugging so that if things go wrong it is visible.
-                cell.flags = ::flags::PLACEHOLDER;
+                m_settings.cells->set_multy_cell_idx(cell, place_holder_value); 
             }
             else if (str_idx < line.size()){
                 int byte_width = core_utils::c_utf8_byte_len(line[str_idx]);
                 std::string_view ch = line.substr(str_idx, byte_width);
                 if (byte_width > 1){
                     place_holder = core_utils::c_utf8_char_width(ch) - 1;
+                    c_multy_cell mc{
+                        std::string(ch),
+                        {-1, -1},
+                        place_holder + 1
+                    };
+                    place_holder_value = m_settings.cells->set_multy_cell(cell, mc);
+                } else {
+                    m_settings.cells->set_ch(cell, ch);
                 }
-                m_settings.cells->set_ch(cell, ch);
                 str_idx += byte_width;
             } else {
                 m_settings.cells->set_ch(cell, ' ');
@@ -231,6 +239,25 @@ void Surface::drawRect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, 
         }
     }
     m_is.m_dirty = true;
+}
+void Surface::drawMultyCell(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, std::string_view str, int ammont){
+    std::array<size_t, 2> top_l {static_cast<size_t>(top_li[0]), static_cast<size_t>(top_li[1])};
+    std::array<size_t, 2> bottom_r {static_cast<size_t>(bottom_ri[0]), static_cast<size_t>(bottom_ri[1])};
+    size_t width = min(m_is.size[0], bottom_r[0]);
+    size_t height = min(m_is.size[1], bottom_r[1]);
+    c_multy_cell c{std::string(str), {-1, -1}, ammont};
+    int c_idx = -1;
+    for (size_t y  = top_l[1]; y < height; y ++){
+        for (size_t x  = top_l[0]; x < width; x ++){
+            int idx = y * m_is.size[0] + x;
+            c_cell& cell = m_is.surface[idx];
+            if (c_idx == -1){
+                c_idx = m_settings.cells->set_multy_cell(cell, c);
+            } else {
+                m_settings.cells->set_multy_cell_idx(cell, c_idx);
+            }
+        }
+    }
 }
 Cell Surface::operator[](int x) {return Cell(m_is, m_is.surface[x]); }
 const Cell Surface::operator[](int x) const { return Cell(m_is, m_is.surface[x]); }
