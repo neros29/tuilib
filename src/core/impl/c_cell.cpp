@@ -14,6 +14,7 @@ using namespace core;
 
 void c_cells::set_ch(c_cell& cell, std::string_view data){
     cell.ch = 0;
+    cell.flags &= ~(::flags::MULTY_CELL);
     if (data.size() >= 4){
         auto it = std::find(m_long_strings.begin(), m_long_strings.end(), data);
         if (it != m_long_strings.end()){
@@ -33,6 +34,7 @@ void c_cells::set_ch(c_cell& cell, std::string_view data){
     }
 }
 void c_cells::set_ch(c_cell& cell, char ch){
+    cell.flags &= ~(::flags::MULTY_CELL);
     cell.ch = 0;
     cell.ch = static_cast<uint32_t>(ch);
 }
@@ -47,7 +49,7 @@ std::string c_cells::get_ch(const c_cell& cell) const{
     }
     return std::string(values.data());
 }
-constexpr uint32_t unicode_space(const char* space){
+constexpr uint32_t unicode_spaces(const char* space){
     uint32_t value = 0;
     for (size_t i = 0; i < 4; i ++){
         if (space[i] == '\0'){
@@ -57,14 +59,15 @@ constexpr uint32_t unicode_space(const char* space){
     }
     return value;
 }
+static constexpr uint32_t unicode_space = unicode_spaces(" ");
 bool c_cells::is_space(const c_cell& cell) const{
     if (cell.flags & core::flags::LONG_STR || is_multy_cel(cell)){
         return false;
     }
-    if ('!' <= cell.ch  && cell.ch <= '~'){
+    if ('!' <= cell.ch && cell.ch <= '~'){
         return false;
     }
-    if (cell.ch == static_cast<uint32_t>(' ') || cell.ch == unicode_space("　")){
+    if (cell.ch == static_cast<uint32_t>(' ') || cell.ch == unicode_space){
         return true;
     }
     utf8proc_uint8_t buff[4] = {
@@ -93,11 +96,6 @@ void c_cells::set_multy_cell_idx(c_cell& cell, int idx){
     cell.flags |= ::flags::MULTY_CELL;
 }
 c_multy_cell& c_cells::get_multy_cell(const c_cell& cell){
-    // NOTE: this should not happen however if it dose i want to know why. This code can be removed eventually once i know this won't happen.
-    if (cell.ch > m_multy_cells.size()){ 
-        logger::error("[c_cells] cell.ch is not a valid cell. Cell.ch=" + std::to_string(cell.ch) + ", cell.flags=" + std::to_string(cell.flags) + ", m_multy_cells.size()=" + std::to_string(m_multy_cells.size()));
-        throw std::runtime_error("[c_cells] cell.ch is not a valid cell. Cell.ch=" + std::to_string(cell.ch) + ", cell.flags=" + std::to_string(cell.flags) + ", m_multy_cells.size()=" + std::to_string(m_multy_cells.size()));
-    }
     return m_multy_cells[cell.ch];
 }
 bool c_cells::is_multy_cel(const c_cell& cell) const{

@@ -112,7 +112,7 @@ public:
 
     std::array<int, 2> get_size() const; 
     void drawRect(std::array<int, 2> top_l, std::array<int, 2> bottom_r, std::string_view str, std::array<int, 3> fg = {-1, -1, -1}, std::array<int, 3> bg = {-1, -1, -1}, int s = -1);
-    void drawMultyCell(std::array<int, 2> top_l, std::array<int, 2> bottom_r, std::string_view str, int ammont = -1);
+    void drawMultyCell(std::array<int, 2> top_l, std::array<int, 2> bottom_r, std::string_view str, int ammont, std::array<int, 2> cords = {-1, -1}, uint16_t flags = ::flags::NONE);
 };
 
 class TuiLib{

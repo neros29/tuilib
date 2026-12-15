@@ -1,10 +1,21 @@
+#include <unordered_map>
 #include <vector>
 #include <string>
+#include <array>
 #include "../core_types.h"
 
 namespace c_render_internals {
+    struct style_rule {
+        uint16_t style_mask;
+        std::string_view ansi_code;
+    };
+    struct context{
+        std::array<std::string, 256> colors;
+        std::array<std::string, 128> styles;
+        std::array<std::string, 128> negative_styles;
+    };
     bool cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell2);
-    void genrate_ansi(core::c_settings& settings, const core::c_cell& cell, std::string& m_buffer);
+    void genrate_ansi(core::c_settings& settings, const core::c_cell& cell, core::c_cell& last_cell, std::string& m_buffer, context& c);
     void render(core::c_settings& settings, std::array<size_t, 2> size, std::vector<core::c_cell>& screen, std::unordered_map<uint32_t, int>& multy_cell_count, std::unordered_map<uint32_t, std::array<uint8_t, 4>>& multy_cell_color);
 }
 namespace core {
@@ -15,6 +26,7 @@ namespace core {
         std::vector<c_cell> m_lastScreen;
         std::unordered_map<uint32_t, int> m_multy_cell_count;
         std::unordered_map<uint32_t, std::array<uint8_t, 4>> m_multy_cell_color;
+        c_render_internals::context m_context;
         std::array<int, 4> m_draw_rect;
         std::array<size_t, 2> m_size;
         std::string m_defaultCh {" "};

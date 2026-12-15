@@ -16,8 +16,9 @@ namespace drivers {
     }
 }
 namespace flags{
-    constexpr uint16_t PLACEHOLDER = 1 << 1;
-    constexpr uint16_t MULTY_CELL = 1 << 2;
+    constexpr uint16_t NONE = 0;
+    constexpr uint16_t MULTY_CELL = 1 << 1;
+    constexpr uint16_t DONT_BLEND = 1 << 2;
 };
 namespace styles{
     constexpr uint16_t NONE =          0;

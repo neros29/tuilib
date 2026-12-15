@@ -31,6 +31,7 @@ namespace core {
     struct c_multy_cell {
         std::string data;
         std::array<int, 2> cords {0, 0};
+        std::array<int, 2> surf_offset {0, 0};
         int count = 0;
         bool operator ==(const c_multy_cell& c) const{
             return data == c.data && cords == c.cords && count == c.count;

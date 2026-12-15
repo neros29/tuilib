@@ -252,6 +252,7 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
     std::array<int, 2> clicked = {-1, -1};
     Surface surf2;
     Surface surf3;
+    Surface surf4;
     Clock clock;
     std::string surf2_text = "Terminal User Interface Library\nbuilt by Soren Mile";
 
@@ -323,13 +324,14 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
     }
 public:
     Main(): 
-        tui({-1, -1, -1, -1}, "/dev/stdin", "/dev/tty", 0, drivers::setup_flags::NORMAL | drivers::setup_flags::APPLICATION | drivers::setup_flags::MOUSE_DRAG_MOVEMENT),
+        tui({-1, -1, -1, -1}, "/dev/stdin", "/dev/stdout", 0, drivers::setup_flags::NORMAL | drivers::setup_flags::APPLICATION | drivers::setup_flags::MOUSE_DRAG_MOVEMENT),
         event(tui.addSurface({tui.getScreenSize()[0], tui.getScreenSize()[1]}, {0, 0}, " ", 1000)),
         debug_surf(tui.addSurface({(tui.getScreenSize()[0] / 3) * 2, tui.getScreenSize()[1]}, {-tui.getScreenSize()[0],-tui.getScreenSize()[1]}, " ", 100), debug_format_str),
         scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{-tui.getScreenSize()[0], -tui.getScreenSize()[1]}, " ", 100000)),
         surf1(tui.addSurface({40, 10}, {20, 22}, " ", 70)),
         surf2(tui.addSurface({40, 10}, surf2_offset, " ", 80)),
-        surf3(tui.addSurface({40, 10}, {61, 22}, " ", 70)),
+        surf3(tui.addSurface({40, 10}, {61, 22}, " ", 90)),
+        surf4(tui.addSurface({40, 20}, {102, 22}, " ", 60)),
         clock(fps, 0.02)
     {
         // tui.setDrawRect({-1, tui.getCursorPos()[0] - 1, -1, -1});
@@ -345,6 +347,8 @@ public:
         surf2.drawRect({5, 2}, surf2.get_size(), surf2_text);
         surf3.fill_bg(0x57, 0xA4, 0x90, 200);
         surf3.fill_fg(0xbf, 0xc1, 0xc8, 200);
+        surf4.fill_fg(0xbf, 0xc1, 0xc8, 200);
+        surf4.fill_bg(255, 255, 255, 255);
         surf3.drawMultyCell({0, 0}, {3, 3}, "\x1b]66;s=3;T\a", 9);
         surf3.drawMultyCell({3, 0}, {6, 3}, "\x1b]66;s=3;r\a", 9);
         surf3.drawMultyCell({6, 0}, {9, 3}, "\x1b]66;s=3;i\a", 9);
@@ -357,6 +361,11 @@ public:
         surf3.drawMultyCell({27, 0}, {30, 3}, "\x1b]66;s=3;z\a", 9);
         surf3.drawMultyCell({30, 0}, {33, 3}, "\x1b]66;s=3;e\a", 9);
         surf3.drawMultyCell({33, 0}, {36, 3}, "\x1b]66;s=3;d\a", 9);
+        // std::cout << "\033_Ga=T,t=f,f=100,N=1,m=0,c=40,r=20,z=" <<  std::to_string(INT32_MIN / 2) <<  ";" <<  data <<  "\033\\";
+        std::string data = "L2hvbWUvbmVyb3MvRG9jdW1lbnRzL3Byb2plY3RzL2FuaW1lLWZldGNoL2Fzc2V0c19sYXJnZS9ZdXUgQW1hbWkucG5n";
+        std::cout << "\033_Ga=t,t=f,f=100,m=0,i=23457;" <<  data <<  "\033\\";
+        std::cout.flush();
+        surf4.drawMultyCell({0, 0}, {40, 20}, "\033_Ga=p,i=23457,m=0,c=40,r=20,q=2,C=1,z=-1073741825;\033\\", 1, {0, 0}, ::flags::DONT_BLEND);
         logger::info("[Main] Exiting Constructor.");
     }
     ~Main(){
