@@ -392,6 +392,7 @@ static size_t parseInput(string& buffer, State& s, Data& d, Context& c){
                 break;
             default:
                 logger::warn("[c_input_parser.cpp] No function defined for state: " + to_string(static_cast<uint8_t>(s)));
+                dump_debug(buffer, s, d, idx, "[c_input_parser.cpp] No function defined for state: ", "parseInput");
                 d.exit = true;
                 clean_state = true;
         }
