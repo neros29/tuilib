@@ -2,10 +2,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <stdexcept>
 #include <string>
 #include <algorithm>
 #include <utf8proc.h>
 #include "../core_types.h"
+#include "core/utils/logging.h"
 #include "tuilib_types.h"
 
 using namespace core;
@@ -91,6 +93,11 @@ void c_cells::set_multy_cell_idx(c_cell& cell, int idx){
     cell.flags |= ::flags::MULTY_CELL;
 }
 c_multy_cell& c_cells::get_multy_cell(const c_cell& cell){
+    // NOTE: this should not happen however if it dose i want to know why. This code can be removed eventually once i know this won't happen.
+    if (cell.ch > m_multy_cells.size()){ 
+        logger::error("[c_cells] cell.ch is not a valid cell. Cell.ch=" + std::to_string(cell.ch) + ", cell.flags=" + std::to_string(cell.flags) + ", m_multy_cells.size()=" + std::to_string(m_multy_cells.size()));
+        throw std::runtime_error("[c_cells] cell.ch is not a valid cell. Cell.ch=" + std::to_string(cell.ch) + ", cell.flags=" + std::to_string(cell.flags) + ", m_multy_cells.size()=" + std::to_string(m_multy_cells.size()));
+    }
     return m_multy_cells[cell.ch];
 }
 bool c_cells::is_multy_cel(const c_cell& cell) const{
