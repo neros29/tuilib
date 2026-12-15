@@ -19,7 +19,13 @@ namespace flags{
     constexpr uint16_t NONE = 0;
     constexpr uint16_t MULTY_CELL = 1 << 1;
     constexpr uint16_t DRAW_OVER = 1 << 2;
+    constexpr uint16_t ZERO_WIDTH = 1 << 3;
+    constexpr uint16_t NO_ALPHA_BLEND = 1 << 4;
 };
+namespace engine_flags{
+    constexpr uint16_t NONE = 0;
+    constexpr uint16_t NO_ALPHA_BLEND = 1 << 1;
+}
 namespace styles{
     constexpr uint16_t NONE =          0;
     constexpr uint16_t BOLD =          1 << 0;

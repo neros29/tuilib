@@ -93,7 +93,7 @@ namespace core {
         std::array<int, 2> offset;
 
         std::array<int, 2> mouse_cords = {-1, -1};
-
+        bool visable = true;
         std::string defulat_ch = {" "};
 
         c_surface(c_settings& i_settings, std::array<size_t, 2> i_size, std::string i_ch, int i_z, std::array<int, 2> i_offset, int i_id): id(i_id), settings(i_settings), z(i_z), size(i_size), offset(i_offset){

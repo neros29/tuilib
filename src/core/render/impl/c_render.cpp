@@ -91,6 +91,9 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
             c_cell& newCell = screen[i];
             newCell.clear();
             for (c_surface& surf: *settings.surfaces){ // surfs is sorted from highest z to lowest z
+                if (!surf.visable){
+                    continue;
+                }
                 int r_x = x - surf.offset[0];
                 int r_y = y - surf.offset[1];
                 if (r_x < 0 || r_y < 0){
@@ -101,8 +104,8 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
                 }
                 size_t index = surf.size[0] * r_y + r_x;
                 const c_cell& currentCell = surf[index];
-                if (currentCell.flags & ::flags::DRAW_OVER){ 
-                    if (newCell.bg[3] != 0){
+                if ((currentCell.flags & ::flags::NO_ALPHA_BLEND) || (settings.engine_flags & ::engine_flags::NO_ALPHA_BLEND)){ 
+                    if (newCell.bg[3] > 0){
                         break;
                     }
                     newCell = currentCell;
@@ -248,7 +251,7 @@ void c_render::flip(std::array<int, 4> rect){
                         m_draw(x, y, empty_cell);
                     } else {
                         m_draw(c.cords[0] + c.surf_offset[0], c.cords[1] + c.surf_offset[1], empty_cell);
-                        if (m_screen[i].flags & ::flags::DRAW_OVER){
+                        if (m_screen[i].flags & ::flags::ZERO_WIDTH){
                             m_settings.cells->set_ch(empty_cell, ' ');
                             m_draw(x, y, empty_cell);
                         }

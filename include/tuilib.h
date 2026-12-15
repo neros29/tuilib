@@ -97,6 +97,12 @@ public:
     void fill_fg(int r, int g, int b, int a = 255);
     void fill_ch(std::string_view str);
     void fill_style(uint32_t s);
+    void set_visable(bool v){
+        m_is.visable = v;
+    }
+    bool get_visable(){
+        return  m_is.visable;
+    }
 
     void set_z(int z);
     int get_z() const;
@@ -119,7 +125,7 @@ class TuiLib{
 private:
     core::c_engine engine;
 public:
-    TuiLib(std::array<int, 4> draw_rect = {-1, -1, -1, -1}, std::string input_str = "/dev/stdin", std::string ouput_str = "/dev/stdout", uint16_t engine_flags = 0, uint16_t driver_flags = drivers::setup_flags::NORMAL): engine(input_str, ouput_str, draw_rect, engine_flags, driver_flags){}
+    TuiLib(std::array<int, 4> draw_rect = {-1, -1, -1, -1}, std::string input_str = "/dev/stdin", std::string ouput_str = "/dev/stdout", uint16_t engine_flags = engine_flags::NONE, uint16_t driver_flags = drivers::setup_flags::NORMAL): engine(input_str, ouput_str, draw_rect, engine_flags, driver_flags){}
     int amontOfSurfaces(){
         return engine.amontOfSurfaces();
     }
