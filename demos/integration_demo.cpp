@@ -348,7 +348,7 @@ public:
         surf3.fill_bg(0x57, 0xA4, 0x90, 200);
         surf3.fill_fg(0xbf, 0xc1, 0xc8, 200);
         surf4.fill_fg(0xbf, 0xc1, 0xc8, 200);
-        surf4.fill_bg(255, 255, 255, 255);
+        surf4.fill_bg(0, 0, 0, 0);
         surf3.drawMultyCell({0, 0}, {3, 3}, "\x1b]66;s=3;T\a", 9);
         surf3.drawMultyCell({3, 0}, {6, 3}, "\x1b]66;s=3;r\a", 9);
         surf3.drawMultyCell({6, 0}, {9, 3}, "\x1b]66;s=3;i\a", 9);
@@ -365,7 +365,7 @@ public:
         std::string data = "L2hvbWUvbmVyb3MvRG9jdW1lbnRzL3Byb2plY3RzL2FuaW1lLWZldGNoL2Fzc2V0c19sYXJnZS9ZdXUgQW1hbWkucG5n";
         std::cout << "\033_Ga=t,t=f,f=100,m=0,i=23457;" <<  data <<  "\033\\";
         std::cout.flush();
-        surf4.drawMultyCell({0, 0}, {40, 20}, "\033_Ga=p,i=23457,m=0,c=40,r=20,q=2,C=1,z=-1073741825;\033\\", 1, {0, 0}, ::flags::DONT_BLEND);
+        surf4.drawMultyCell({0, 0}, {40, 20}, "\033_Ga=p,i=23457,p=490,m=0,c=40,r=20,q=2,C=1,z=-1073741825;\033\\", 1, {0, 0}, ::flags::DRAW_OVER);
         logger::info("[Main] Exiting Constructor.");
     }
     ~Main(){

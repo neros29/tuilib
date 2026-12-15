@@ -101,6 +101,17 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
                 }
                 size_t index = surf.size[0] * r_y + r_x;
                 const c_cell& currentCell = surf[index];
+                if (currentCell.flags & ::flags::DRAW_OVER){ 
+                    if (newCell.bg[3] != 0){
+                        break;
+                    }
+                    newCell = currentCell;
+                    if (settings.cells->is_multy_cel(currentCell)){
+                        c_multy_cell& c = settings.cells->get_multy_cell(currentCell);
+                        c.surf_offset = surf.offset;
+                    }
+                    break;
+                }
                 if (newCell.ch == 0 && currentCell.ch != 0 && !settings.cells->is_space(currentCell)){
                     if (settings.cells->is_multy_cel(currentCell)){
                         c_multy_cell& c = settings.cells->get_multy_cell(currentCell);
@@ -210,17 +221,22 @@ void c_render::flip(std::array<int, 4> rect){
         int y = i / m_size[0] + m_draw_rect[1];
         int x = i % m_size[0] + m_draw_rect[0];
         if (m_screen[i] != m_lastScreen[i] || m_dirty || m_settings.cells->is_multy_cel(m_screen[i])){
-            if (m_settings.cells->is_multy_cel(m_screen[i])){ // Don't render anything if it's a place holder cell.
+            if (m_settings.cells->is_multy_cel(m_screen[i])){
                 c_multy_cell& c = m_settings.cells->get_multy_cell(m_screen[i]);
                 int total = m_multy_cell_count[m_screen[i].ch];
+                empty_cell.clear();
+                empty_cell.bg = m_screen[i].bg;
+                empty_cell.fg = m_screen[i].fg;
+                empty_cell.style = m_screen[i].style;
+                empty_cell.flags = m_screen[i].flags;
                 if ( total == -1){
+                    if (m_screen[i].flags & ::flags::DRAW_OVER){
+                        m_settings.cells->set_ch(empty_cell, " ");
+                        m_draw(x, y, empty_cell);
+                    }
                     continue;
                 } 
                 else {
-                    empty_cell.bg = m_screen[i].bg;
-                    empty_cell.fg = m_screen[i].fg;
-                    empty_cell.style = m_screen[i].style;
-                    empty_cell.flags = m_screen[i].flags;
                     if (total >= c.count){
                         m_settings.cells->set_ch(empty_cell, c.data);
                         m_multy_cell_count[m_screen[i].ch] = -1;
@@ -232,9 +248,12 @@ void c_render::flip(std::array<int, 4> rect){
                         m_draw(x, y, empty_cell);
                     } else {
                         m_draw(c.cords[0] + c.surf_offset[0], c.cords[1] + c.surf_offset[1], empty_cell);
+                        if (m_screen[i].flags & ::flags::DRAW_OVER){
+                            m_settings.cells->set_ch(empty_cell, ' ');
+                            m_draw(x, y, empty_cell);
+                        }
                     }
                 }
-                empty_cell.clear();
             } 
             else {
                 m_draw(x, y, m_screen[i]);

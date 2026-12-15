@@ -2,19 +2,17 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <stdexcept>
 #include <string>
 #include <algorithm>
 #include <utf8proc.h>
 #include "../core_types.h"
-#include "core/utils/logging.h"
 #include "tuilib_types.h"
 
 using namespace core;
 
 void c_cells::set_ch(c_cell& cell, std::string_view data){
     cell.ch = 0;
-    cell.flags &= ~(::flags::MULTY_CELL);
+    cell.flags &= ~(::flags::MULTY_CELL | core::flags::LONG_STR);
     if (data.size() >= 4){
         auto it = std::find(m_long_strings.begin(), m_long_strings.end(), data);
         if (it != m_long_strings.end()){
@@ -34,7 +32,7 @@ void c_cells::set_ch(c_cell& cell, std::string_view data){
     }
 }
 void c_cells::set_ch(c_cell& cell, char ch){
-    cell.flags &= ~(::flags::MULTY_CELL);
+    cell.flags &= ~(::flags::MULTY_CELL | core::flags::LONG_STR);
     cell.ch = 0;
     cell.ch = static_cast<uint32_t>(ch);
 }
