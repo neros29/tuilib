@@ -332,7 +332,7 @@ public:
         scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{tui.getScreenSize()[0] / 3 * 2, 0}, " ", 100000)),
         surf1(tui.addSurface({40, 10}, {20, 22}, " ", 70)),
         surf2(tui.addSurface({40, 10}, surf2_offset, " ", 80)),
-        surf3(tui.addSurface({40, 10}, {61, 22}, " ", 90)),
+        surf3(tui.addSurface({40, 10}, {0, 0}, " ", 90)),
         surf4(tui.addSurface({40, 20}, {102, 22}, " ", 60)),
         clock(fps, 0.02)
     {

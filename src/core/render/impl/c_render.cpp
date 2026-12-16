@@ -31,6 +31,7 @@ bool c_render_internals::cell_style_equal(const core::c_cell& cell1, const core:
 }
 void c_render_internals::genrate_ansi(c_settings& settings, const core::c_cell& cell, core::c_cell& last_cell, std::string& m_buffer, context& cont){
     bool start = false;
+    std::array<uint8_t, 4> debug_color {0, 0, 0, 0};
     if (last_cell.fg != cell.fg && !settings.cells->is_space(cell)){
         if (!start){
             m_buffer.append("\x1b[");
@@ -41,7 +42,9 @@ void c_render_internals::genrate_ansi(c_settings& settings, const core::c_cell& 
             m_buffer.append(cont.colors[cell.fg[0]]);
             m_buffer.append(cont.colors[cell.fg[1]]);
             m_buffer.append(cont.colors[cell.fg[2]]);
+            debug_color[0] = 255;
         } else {
+            debug_color[0] = 255;
             m_buffer.append("39;");
         }
         last_cell.fg = cell.fg;
@@ -170,15 +173,14 @@ void c_render::m_end_frame(int x, int y){
     charactersRenderd += m_buff.size();
     m_settings.driver->write_func(m_buff);
 }
-
 void c_render::m_draw(int x, int y, const core::c_cell& cell){
-        if (!(m_cursor_loc[0] + 1 == x && m_cursor_loc[1] == y)){ 
-            move_cursor(x, y);
-        }
-        else {
-            m_cursor_loc[0] += 1;
-        }
-        genrate_ansi(m_settings, cell, m_lastcell, m_buff, m_context);
+    if (!(m_cursor_loc[0] == x && m_cursor_loc[1] == y)){ 
+        move_cursor(x, y);
+    }
+    if (!(cell.flags & ::flags::ZERO_WIDTH)){
+        m_cursor_loc[0] += 1;
+    }
+    genrate_ansi(m_settings, cell, m_lastcell, m_buff, m_context);
 }
 void c_render::move_cursor(int x, int y){
     m_buff.append("\x1b[");
@@ -235,6 +237,7 @@ void c_render::flip(std::array<int, 4> rect){
                 if ( total == -1){
                     if (m_screen[i].flags & ::flags::DRAW_OVER){
                         m_settings.cells->set_ch(empty_cell, " ");
+                        empty_cell.flags &= ~::flags::ZERO_WIDTH;
                         m_draw(x, y, empty_cell);
                     }
                     continue;
@@ -246,22 +249,24 @@ void c_render::flip(std::array<int, 4> rect){
                     } 
                     else {
                         m_settings.cells->set_ch(empty_cell, " ");
+                        empty_cell.flags &= ~::flags::ZERO_WIDTH;
                     }
                     if (c.cords[0] == -1){
                         m_draw(x, y, empty_cell);
                     } else {
                         m_draw(c.cords[0] + c.surf_offset[0], c.cords[1] + c.surf_offset[1], empty_cell);
-                        if (m_screen[i].flags & ::flags::ZERO_WIDTH){
-                            m_settings.cells->set_ch(empty_cell, ' ');
-                            m_draw(x, y, empty_cell);
-                        }
+                    }
+                    if (m_screen[i].flags & ::flags::ZERO_WIDTH){
+                        m_settings.cells->set_ch(empty_cell, ' ');
+                        empty_cell.flags &= ~::flags::ZERO_WIDTH;
+                        m_draw(x, y, empty_cell);
                     }
                 }
             } 
             else {
                 m_draw(x, y, m_screen[i]);
             }
-        } 
+        }
     }
     m_lastScreen.swap(m_screen);
     m_dirty = false;
