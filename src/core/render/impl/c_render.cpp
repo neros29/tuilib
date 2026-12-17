@@ -254,7 +254,7 @@ void c_render::flip(std::array<int, 4> rect){
                     if (c.cords[0] == -1){
                         m_draw(x, y, empty_cell);
                     } else {
-                        m_draw(c.cords[0] + c.surf_offset[0], c.cords[1] + c.surf_offset[1], empty_cell);
+                        m_draw(m_draw_rect[0] + c.cords[0] + c.surf_offset[0], m_draw_rect[1] +  c.cords[1] + c.surf_offset[1], empty_cell);
                     }
                     if (m_screen[i].flags & ::flags::ZERO_WIDTH){
                         m_settings.cells->set_ch(empty_cell, ' ');
