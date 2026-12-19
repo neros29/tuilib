@@ -171,20 +171,20 @@ void Surface::drawRect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, 
             c_cell& cell = m_is.surface[idx];
             if (place_holder > 0){
                 place_holder --;
-                m_settings.cells->set_multy_cell_idx(cell, place_holder_value); 
+                m_settings.cells->set_multi_cell_idx(cell, place_holder_value); 
             }
             else if (str_idx < line.size()){
                 int byte_width = core_utils::c_utf8_byte_len(line[str_idx]);
                 std::string_view ch = line.substr(str_idx, byte_width);
                 if (byte_width > 1){
                     place_holder = core_utils::c_utf8_char_width(ch) - 1;
-                    c_multy_cell mc{
+                    c_multi_cell mc{
                         std::string(ch),
                         {-1, -1},
                         {-1, -1},
                         place_holder + 1
                     };
-                    place_holder_value = m_settings.cells->set_multy_cell(cell, mc);
+                    place_holder_value = m_settings.cells->set_multi_cell(cell, mc);
                 } else {
                     m_settings.cells->set_ch(cell, ch);
                 }
@@ -204,7 +204,7 @@ void Surface::drawMultyCell(std::array<int, 2> top_li, std::array<int, 2> bottom
     std::array<size_t, 2> bottom_r {static_cast<size_t>(bottom_ri[0]), static_cast<size_t>(bottom_ri[1])};
     size_t width = min(m_is.size[0], bottom_r[0]);
     size_t height = min(m_is.size[1], bottom_r[1]);
-    c_multy_cell c{std::string(str), cords, {-1, -1}, ammont};
+    c_multi_cell c{std::string(str), cords, {-1, -1}, ammont};
     int c_idx = -1;
     for (size_t y  = top_l[1]; y < height; y ++){
         for (size_t x  = top_l[0]; x < width; x ++){
@@ -212,9 +212,9 @@ void Surface::drawMultyCell(std::array<int, 2> top_li, std::array<int, 2> bottom
             c_cell& cell = m_is.surface[idx];
             cell.flags |= flags;
             if (c_idx == -1){
-                c_idx = m_settings.cells->set_multy_cell(cell, c);
+                c_idx = m_settings.cells->set_multi_cell(cell, c);
             } else {
-                m_settings.cells->set_multy_cell_idx(cell, c_idx);
+                m_settings.cells->set_multi_cell_idx(cell, c_idx);
             }
         }
     }

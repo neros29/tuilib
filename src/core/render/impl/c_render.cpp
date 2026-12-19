@@ -16,7 +16,36 @@
 
 using namespace core;
 using namespace c_render_internals;
-
+void c_render_internals::generate_colors(std::array<std::string, 256>& colors){
+    for (uint16_t i = 0; i < 256; i++){
+        core_utils::add_int(colors[i], i);
+        colors[i].push_back(';');
+    }
+}
+void c_render_internals::generate_styles(std::array<std::string, 128>& styles){
+    for (uint16_t i = 0; i < 128; i++){
+        if (i & styles::BOLD)          styles[i].append("1;");
+        if (i & styles::DIM)           styles[i].append("2;");
+        if (i & styles::ITALIC)        styles[i].append("3;");
+        if (i & styles::UNDERLINE)     styles[i].append("4;");
+        if (i & styles::BLINKING)      styles[i].append("5;");
+        if (i & styles::INVERSE)       styles[i].append("7;");
+        if (i & styles::HIDDEN)        styles[i].append("8;");
+        if (i & styles::STRIKETHROUGH) styles[i].append("9;");
+    }
+}
+void c_render_internals::generate_negative_styles(std::array<std::string, 128>& negative_styles){
+    for (uint16_t i = 0; i < 128; i++){
+        if (i & styles::BOLD)          negative_styles[i].append("22;");
+        if (i & styles::DIM)           negative_styles[i].append("22;");
+        if (i & styles::ITALIC)        negative_styles[i].append("23;");
+        if (i & styles::UNDERLINE)     negative_styles[i].append("24;");
+        if (i & styles::BLINKING)      negative_styles[i].append("25;");
+        if (i & styles::INVERSE)       negative_styles[i].append("27;");
+        if (i & styles::HIDDEN)        negative_styles[i].append("28;");
+        if (i & styles::STRIKETHROUGH) negative_styles[i].append("29;");
+    }
+}
 bool c_render_internals::cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell2){
     if (cell1.bg != cell2.bg){
         return false;
@@ -29,9 +58,8 @@ bool c_render_internals::cell_style_equal(const core::c_cell& cell1, const core:
     }
     return true;
 }
-void c_render_internals::genrate_ansi(c_settings& settings, const core::c_cell& cell, core::c_cell& last_cell, std::string& m_buffer, context& cont){
+void c_render_internals::generate_ansi(c_settings& settings, const core::c_cell& cell, core::c_cell& last_cell, std::string& m_buffer, context& cont){
     bool start = false;
-    std::array<uint8_t, 4> debug_color {0, 0, 0, 0};
     if (last_cell.fg != cell.fg && !settings.cells->is_space(cell)){
         if (!start){
             m_buffer.append("\x1b[");
@@ -42,9 +70,7 @@ void c_render_internals::genrate_ansi(c_settings& settings, const core::c_cell& 
             m_buffer.append(cont.colors[cell.fg[0]]);
             m_buffer.append(cont.colors[cell.fg[1]]);
             m_buffer.append(cont.colors[cell.fg[2]]);
-            debug_color[0] = 255;
         } else {
-            debug_color[0] = 255;
             m_buffer.append("39;");
         }
         last_cell.fg = cell.fg;
@@ -79,7 +105,7 @@ void c_render_internals::genrate_ansi(c_settings& settings, const core::c_cell& 
     if (start){
         m_buffer[m_buffer.size() - 1] = 'm'; // over write trailing semicolon to avoid parsing problems in some terminals.
     }
-    if (cell.ch != 0 && cell.fg[3] > 0){
+    if (cell.ch != 0){
         m_buffer.append(settings.cells->get_ch(cell));
     } else{
         m_buffer += " ";
@@ -108,19 +134,19 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
                 size_t index = surf.size[0] * r_y + r_x;
                 const c_cell& currentCell = surf[index];
                 if ((currentCell.flags & ::flags::NO_ALPHA_BLEND) || (settings.engine_flags & ::engine_flags::NO_ALPHA_BLEND)){ 
-                    if (newCell.bg[3] > 0){
+                    if (newCell.bg[3] > 0 || newCell.ch != 0){
                         break;
                     }
                     newCell = currentCell;
-                    if (settings.cells->is_multy_cel(currentCell)){
-                        c_multy_cell& c = settings.cells->get_multy_cell(currentCell);
+                    if (settings.cells->is_multi_cel(currentCell)){
+                        c_multi_cell& c = settings.cells->get_multi_cell(currentCell);
                         c.surf_offset = surf.offset;
                     }
                     break;
                 }
                 if (newCell.ch == 0 && currentCell.ch != 0 && !settings.cells->is_space(currentCell)){
-                    if (settings.cells->is_multy_cel(currentCell)){
-                        c_multy_cell& c = settings.cells->get_multy_cell(currentCell);
+                    if (settings.cells->is_multi_cel(currentCell)){
+                        c_multi_cell& c = settings.cells->get_multi_cell(currentCell);
                         c.surf_offset = surf.offset;
                     }
                     newCell.ch = currentCell.ch;
@@ -148,7 +174,7 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
                     break;
                 }
             }
-            if (settings.cells->is_multy_cel(newCell)){
+            if (settings.cells->is_multi_cel(newCell)){
                 if (multy_cell_count.find(newCell.ch) != multy_cell_count.end() && multy_cell_color[newCell.ch] == newCell.bg){
                     multy_cell_count[newCell.ch] += 1;
                 } else {
@@ -180,7 +206,7 @@ void c_render::m_draw(int x, int y, const core::c_cell& cell){
     if (!(cell.flags & ::flags::ZERO_WIDTH)){
         m_cursor_loc[0] += 1;
     }
-    genrate_ansi(m_settings, cell, m_lastcell, m_buff, m_context);
+    generate_ansi(m_settings, cell, m_lastcell, m_buff, m_context);
 }
 void c_render::move_cursor(int x, int y){
     m_buff.append("\x1b[");
@@ -225,9 +251,9 @@ void c_render::flip(std::array<int, 4> rect){
     for (size_t i = 0; i < m_screen.size(); i++){
         int y = i / m_size[0] + m_draw_rect[1];
         int x = i % m_size[0] + m_draw_rect[0];
-        if (m_screen[i] != m_lastScreen[i] || m_dirty || m_settings.cells->is_multy_cel(m_screen[i])){
-            if (m_settings.cells->is_multy_cel(m_screen[i])){
-                c_multy_cell& c = m_settings.cells->get_multy_cell(m_screen[i]);
+        if (m_screen[i] != m_lastScreen[i] || m_dirty || m_settings.cells->is_multi_cel(m_screen[i])){
+            if (m_settings.cells->is_multi_cel(m_screen[i])){
+                c_multi_cell& c = m_settings.cells->get_multi_cell(m_screen[i]);
                 int total = m_multy_cell_count[m_screen[i].ch];
                 empty_cell.clear();
                 empty_cell.bg = m_screen[i].bg;
@@ -272,40 +298,10 @@ void c_render::flip(std::array<int, 4> rect){
     m_dirty = false;
     m_end_frame(m_draw_rect[0], m_draw_rect[1]);
 }
-static void genrate_colors(std::array<std::string, 256>& colors){
-    for (uint16_t i = 0; i < 256; i++){
-        core_utils::add_int(colors[i], i);
-        colors[i].push_back(';');
-    }
-}
-static void genrate_styles(std::array<std::string, 128>& styles){
-    for (uint16_t i = 0; i < 128; i++){
-        if (i & styles::BOLD)          styles[i].append("1;");
-        if (i & styles::DIM)           styles[i].append("2;");
-        if (i & styles::ITALIC)        styles[i].append("3;");
-        if (i & styles::UNDERLINE)     styles[i].append("4;");
-        if (i & styles::BLINKING)      styles[i].append("5;");
-        if (i & styles::INVERSE)       styles[i].append("7;");
-        if (i & styles::HIDDEN)        styles[i].append("8;");
-        if (i & styles::STRIKETHROUGH) styles[i].append("9;");
-    }
-}
-static void genrate_negative_styles(std::array<std::string, 128>& negative_styles){
-    for (uint16_t i = 0; i < 128; i++){
-        if (i & styles::BOLD)          negative_styles[i].append("22;");
-        if (i & styles::DIM)           negative_styles[i].append("22;");
-        if (i & styles::ITALIC)        negative_styles[i].append("23;");
-        if (i & styles::UNDERLINE)     negative_styles[i].append("24;");
-        if (i & styles::BLINKING)      negative_styles[i].append("25;");
-        if (i & styles::INVERSE)       negative_styles[i].append("27;");
-        if (i & styles::HIDDEN)        negative_styles[i].append("28;");
-        if (i & styles::STRIKETHROUGH) negative_styles[i].append("29;");
-    }
-}
 c_render::c_render(c_settings& settings): m_settings(settings){
-    genrate_colors(m_context.colors);
-    genrate_negative_styles(m_context.negative_styles);
-    genrate_styles(m_context.styles);
+    generate_colors(m_context.colors);
+    generate_negative_styles(m_context.negative_styles);
+    generate_styles(m_context.styles);
     logger::debug("[c_render] Exiting Constructor.");
 }
 

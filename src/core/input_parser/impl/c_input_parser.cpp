@@ -159,7 +159,7 @@ size_t c_input_parser_internals::paste(string_view m_buff, State& state, Data& d
                 data.event.text = m_buff.substr(index, (csi_start - 2) - index); // subtract two to remove the \x1b[
                 data.event.modifier = KeyModifiers::NONE;
                 state = State::Ground;
-                return i;
+                return i + 1;
             }
         }
         else if (ch == '\x1b'){ // Check if character is the escape character.
@@ -263,7 +263,8 @@ size_t c_input_parser_internals::csi(string_view m_buff, State& state, Data& dat
             if (end_ch == '\0'){
                 logger::warn("[c_input_parser_internals] Invalid CSI sequence.");
                 dump_debug(m_buff, state, data, index, "[c_input_parser_internals] Invalid CSI sequence.", "csi");
-                return m_buff.size();
+                state = State::Ground;
+                return i + 1;
             }
             if (end_ch == 'Z'){
                 data.event.kind = Kind::Key;
@@ -317,7 +318,8 @@ size_t c_input_parser_internals::utf8(string_view m_buff, State& state, Data& da
     if (codepoint_len > 4){
         dump_debug(m_buff, state, data, index, "[c_input_parser_internals] Too long Unicode code point found.", "utf8");
         logger::warn("[c_input_parser_internals] Too long Unicode code point found.");
-        return m_buff.size();
+        state = State::Ground;
+        return index + 1;
     }
     char codepoint[5] {first_byte, '\0', '\0', '\0', '\0'};
     for (size_t i = index  + 1; i < m_buff.size(); i++){
@@ -330,7 +332,8 @@ size_t c_input_parser_internals::utf8(string_view m_buff, State& state, Data& da
             if (consumed < 0){ // invalid UTF-8
                 dump_debug(m_buff, state, data, i, "[c_input_parser_internals] Invalid utf8 bytes.", "utf8");
                 logger::warn("[c_input_parser_internals] Invalid utf8 bytes.");
-                return m_buff.size();
+                state = State::Ground;
+                return i + 1;
             } 
             int catagory = utf8proc_category(cp);
             if (catagory == UTF8PROC_CATEGORY_MC || catagory == UTF8PROC_CATEGORY_ME || catagory == UTF8PROC_CATEGORY_MN){

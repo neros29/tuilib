@@ -57,6 +57,11 @@ bool default_driver_factory::m_was_resize(){
 std::array<size_t, 2> default_driver_factory::m_get_size(){
     struct winsize ws = {0,0,0,0};
     ioctl(m_stdin_fd, TIOCGWINSZ, &ws);
+    float width = static_cast<float>(ws.ws_xpixel) / ws.ws_col;
+    float height = static_cast<float>(ws.ws_ypixel) / ws.ws_row;
+    logger::debug("cell_width: " + std::to_string(width));
+    logger::debug("cell_height: " + std::to_string(height));
+    logger::debug("cell_ratio: " + std::to_string(height / width));
     return {ws.ws_col, ws.ws_row};
 }
 

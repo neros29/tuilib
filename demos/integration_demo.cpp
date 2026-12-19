@@ -332,7 +332,7 @@ public:
         surf1(tui.addSurface({40, 10}, {20, 22}, " ", 70)),
         surf2(tui.addSurface({40, 10}, surf2_offset, " ", 80)),
         surf3(tui.addSurface({40, 10}, {0, 0}, " ", 90)),
-        surf4(tui.addSurface({40, 20}, {102, 22}, " ", 60)),
+        surf4(tui.addSurface({41, 20}, {102, 22}, " ", 60)),
         clock(fps, 0.02)
     {
         // tui.setDrawRect({-1, tui.getCursorPos()[0] - 1, -1, -1});
@@ -365,10 +365,10 @@ public:
         surf3.drawMultyCell({33, 0}, {36, 3}, "\x1b]66;s=3;d\a", 9);
 
         surf4.fill_fg(0xbf, 0xc1, 0xc8, 200);
-        std::string data = "L2hvbWUvbmVyb3MvRG9jdW1lbnRzL3Byb2plY3RzL2FuaW1lLWZldGNoL2Fzc2V0c19sYXJnZS9ZdXUgQW1hbWkucG5n";
-        std::cout << "\033_Ga=t,t=f,f=100,m=0,i=23457;" <<  data <<  "\033\\";
+        std::string data = "L2hvbWUvbmVyb3MvRGVza3RvcC9hbmltZS1mZXRjaC1pbWFnZXMvS2FuYSBBcmltYS5wbmc=";
+        std::cout << "\x1b_Ga=t,t=f,f=100,m=0,i=23457;" <<  data <<  "\x1b\\";
         std::cout.flush();
-        surf4.drawMultyCell({0, 0}, {40, 20}, "\033_Ga=p,i=23457,p=490,m=0,c=40,r=20,q=2,C=1,z=-1073741825;\x1b\\", 1, {0, 0}, flags::DRAW_OVER | flags::ZERO_WIDTH | flags::NO_ALPHA_BLEND);
+        surf4.drawMultyCell({0, 0}, {41, 20}, "\x1b_Ga=p,i=23457,p=490,m=0,c=41,q=2,C=1,z=-1073741825;\x1b\\", 1, {0, 0}, flags::DRAW_OVER | flags::ZERO_WIDTH | flags::NO_ALPHA_BLEND);
         logger::info("[Main] Exiting Constructor.");
     }
     ~Main(){

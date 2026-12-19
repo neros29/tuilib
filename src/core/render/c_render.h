@@ -15,8 +15,11 @@ namespace c_render_internals {
         std::array<std::string, 128> negative_styles;
     };
     bool cell_style_equal(const core::c_cell& cell1, const core::c_cell& cell2);
-    void genrate_ansi(core::c_settings& settings, const core::c_cell& cell, core::c_cell& last_cell, std::string& m_buffer, context& c);
+    void generate_ansi(core::c_settings& settings, const core::c_cell& cell, core::c_cell& last_cell, std::string& m_buffer, context& c);
     void render(core::c_settings& settings, std::array<size_t, 2> size, std::vector<core::c_cell>& screen, std::unordered_map<uint32_t, int>& multy_cell_count, std::unordered_map<uint32_t, std::array<uint8_t, 4>>& multy_cell_color);
+    void generate_colors(std::array<std::string, 256>& colors);
+    void generate_styles(std::array<std::string, 128>& styles);
+    void generate_negative_styles(std::array<std::string, 128>& negative_styles);
 }
 namespace core {
     class c_render {

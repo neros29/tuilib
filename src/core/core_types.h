@@ -28,15 +28,15 @@ namespace core {
         bool operator !=(const c_cell& chi) const;
     };
 
-    struct c_multy_cell {
+    struct c_multi_cell {
         std::string data;
         std::array<int, 2> cords {0, 0};
         std::array<int, 2> surf_offset {0, 0};
         int count = 0;
-        bool operator ==(const c_multy_cell& c) const{
+        bool operator ==(const c_multi_cell& c) const{
             return data == c.data && cords == c.cords && count == c.count;
         }
-        bool operator !=(const c_multy_cell& c) const{
+        bool operator !=(const c_multi_cell& c) const{
             return !operator==(c);
         }
     };
@@ -44,17 +44,17 @@ namespace core {
     class c_cells{
         private:
             std::vector<std::string> m_long_strings {"Nothing is here."}; // put one element in the array since a index of 0 is a empty ch.
-            std::vector<c_multy_cell> m_multy_cells {c_multy_cell()}; // put one element in the array since a index of 0 is a empty ch.
+            std::vector<c_multi_cell> m_multi_cells {c_multi_cell()}; // put one element in the array since a index of 0 is a empty ch.
         public:
         std::string get_ch(const c_cell& cell) const;
         bool is_space(const c_cell& cell) const;
         void set_ch(c_cell& cell, std::string_view data);
         void set_ch(c_cell& cell, char ch);
 
-        int set_multy_cell(c_cell& cell, c_multy_cell mc);
-        void set_multy_cell_idx(c_cell& cell, int idx);
-        c_multy_cell& get_multy_cell(const c_cell& cell);
-        bool is_multy_cel(const c_cell& cell) const;
+        int set_multi_cell(c_cell& cell, c_multi_cell mc);
+        void set_multi_cell_idx(c_cell& cell, int idx);
+        c_multi_cell& get_multi_cell(const c_cell& cell);
+        bool is_multi_cel(const c_cell& cell) const;
     };
 
     class c_surfaces;

@@ -59,7 +59,7 @@ constexpr uint32_t unicode_spaces(const char* space){
 }
 static constexpr uint32_t unicode_space = unicode_spaces(" ");
 bool c_cells::is_space(const c_cell& cell) const{
-    if (cell.flags & core::flags::LONG_STR || is_multy_cel(cell)){
+    if (cell.flags & core::flags::LONG_STR || is_multi_cel(cell)){
         return false;
     }
     if ('!' <= cell.ch && cell.ch <= '~'){
@@ -83,20 +83,20 @@ bool c_cells::is_space(const c_cell& cell) const{
     return catagory == UTF8PROC_CATEGORY_ZS;
 }
 
-int c_cells::set_multy_cell(c_cell& cell, c_multy_cell mc){
-    m_multy_cells.push_back(mc);
-    cell.ch = m_multy_cells.size() - 1;
+int c_cells::set_multi_cell(c_cell& cell, c_multi_cell mc){
+    m_multi_cells.push_back(mc);
+    cell.ch = m_multi_cells.size() - 1;
     cell.flags |= ::flags::MULTY_CELL;
     return cell.ch;
 }
-void c_cells::set_multy_cell_idx(c_cell& cell, int idx){
+void c_cells::set_multi_cell_idx(c_cell& cell, int idx){
     cell.ch = idx;
     cell.flags |= ::flags::MULTY_CELL;
 }
-c_multy_cell& c_cells::get_multy_cell(const c_cell& cell){
-    return m_multy_cells[cell.ch];
+c_multi_cell& c_cells::get_multi_cell(const c_cell& cell){
+    return m_multi_cells[cell.ch];
 }
-bool c_cells::is_multy_cel(const c_cell& cell) const{
+bool c_cells::is_multi_cel(const c_cell& cell) const{
     return cell.flags & ::flags::MULTY_CELL;
 }
 
