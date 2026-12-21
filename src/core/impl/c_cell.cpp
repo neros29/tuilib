@@ -12,7 +12,7 @@ using namespace core;
 
 void c_cells::set_ch(c_cell& cell, std::string_view data){
     cell.ch = 0;
-    cell.flags &= ~(::flags::MULTY_CELL | core::flags::LONG_STR);
+    cell.flags &= ~(::flags::MULTI_CELL | core::flags::LONG_STR);
     if (data.size() >= 4){
         auto it = std::find(m_long_strings.begin(), m_long_strings.end(), data);
         if (it != m_long_strings.end()){
@@ -32,7 +32,7 @@ void c_cells::set_ch(c_cell& cell, std::string_view data){
     }
 }
 void c_cells::set_ch(c_cell& cell, char ch){
-    cell.flags &= ~(::flags::MULTY_CELL | core::flags::LONG_STR);
+    cell.flags &= ~(::flags::MULTI_CELL | core::flags::LONG_STR);
     cell.ch = 0;
     cell.ch = static_cast<uint32_t>(ch);
 }
@@ -86,18 +86,18 @@ bool c_cells::is_space(const c_cell& cell) const{
 int c_cells::set_multi_cell(c_cell& cell, c_multi_cell mc){
     m_multi_cells.push_back(mc);
     cell.ch = m_multi_cells.size() - 1;
-    cell.flags |= ::flags::MULTY_CELL;
+    cell.flags |= ::flags::MULTI_CELL;
     return cell.ch;
 }
 void c_cells::set_multi_cell_idx(c_cell& cell, int idx){
     cell.ch = idx;
-    cell.flags |= ::flags::MULTY_CELL;
+    cell.flags |= ::flags::MULTI_CELL;
 }
 c_multi_cell& c_cells::get_multi_cell(const c_cell& cell){
     return m_multi_cells[cell.ch];
 }
 bool c_cells::is_multi_cel(const c_cell& cell) const{
-    return cell.flags & ::flags::MULTY_CELL;
+    return cell.flags & ::flags::MULTI_CELL;
 }
 
 void c_cell::clear(){

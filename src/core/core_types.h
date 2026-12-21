@@ -57,102 +57,54 @@ namespace core {
         bool is_multi_cel(const c_cell& cell) const;
     };
 
-    class c_surfaces;
-
-    struct c_settings {
-        drivers::driver* driver;
-        c_surfaces* surfaces;
-        c_cells* cells;
-        uint16_t engine_flags;
-        c_settings(drivers::driver& d, c_surfaces& s, c_cells& c, uint16_t ef): driver(&d), surfaces(&s), cells(&c), engine_flags(ef){}
-        c_settings(const c_settings& other)
-            : driver(other.driver),
-            surfaces(other.surfaces),
-            cells(other.cells),
-            engine_flags(other.engine_flags)
-        {}
-        c_settings& operator=(c_settings& c){
-            if (this != &c){
-                driver = c.driver;
-                surfaces = c.surfaces;
-                cells = c.cells;
-                engine_flags = c.engine_flags;
-            }
-            return *this;
-        }
-    };
-
     struct c_surface {
-        int id;
-        c_settings& settings;
-        std::vector<c_cell> surface;
-        std::function<bool(Event)> inputFunc {nullptr};
-        int z{0};
-        bool m_dirty = true;
+        size_t id;
         std::array<size_t, 2> size;
         std::array<int, 2> offset;
+        int z{0};
+        std::vector<c_cell> surface;
+
+        std::function<bool(Event)> inputFunc {nullptr};
+
+        bool m_dirty = true;
 
         std::array<int, 2> mouse_cords = {-1, -1};
         bool visable = true;
-        std::string defulat_ch = {" "};
 
-        c_surface(c_settings& i_settings, std::array<size_t, 2> i_size, std::string i_ch, int i_z, std::array<int, 2> i_offset, int i_id): id(i_id), settings(i_settings), z(i_z), size(i_size), offset(i_offset){
-            defulat_ch = i_ch;
+        c_surface(std::array<size_t, 2> i_size, size_t i_z, std::array<int, 2> i_offset, int i_id): id(i_id), size(i_size), offset(i_offset), z(i_z) {
             c_cell cell;
-            settings.cells->set_ch(cell, i_ch);
             surface.assign(size[0]*size[1], cell);
-        }
-        c_surface(const c_surface& other)
-                : id(other.id),
-                settings(other.settings),
-                surface(other.surface),
-                inputFunc(other.inputFunc),
-                z(other.z),
-                m_dirty(other.m_dirty),
-                size(other.size),
-                offset(other.offset),
-                mouse_cords(other.mouse_cords),
-                defulat_ch(other.defulat_ch)
-            {}
-        c_surface& operator=(c_surface& c){
-            if (this != &c){
-                id = c.id;
-                settings = c.settings;
-                surface = c.surface;
-                inputFunc = c.inputFunc;
-                z = c.z;
-                m_dirty = c.m_dirty;
-                size = c.size;
-                offset = c.offset;
-                mouse_cords = c.mouse_cords;
-                defulat_ch = c.defulat_ch;
-            }
-            return *this;
         }
         c_cell& operator[](size_t x);
         const c_cell& operator[](size_t x) const;
         bool operator==(const c_surface& surf) const;
         bool cheakDirty();
     };
+    struct c_surface_ptr {
+        size_t id;
+        size_t index;
+    };
 
     class c_surfaces {
     private:
         std::deque<core::c_surface> m_surfaces;
-        std::vector<c_surface*> m_sortedSurfaces;
-        int m_nextId {0};
+        std::vector<size_t> m_sorted_surfaces;
+        std::vector<size_t> m_empty_slots;
+        size_t m_next_id {1}; // initialize to 1 so that a deleted surface has a id of zero.
+        void m_remove_at_index(size_t index);
     public:
-         class SurfaceIterator {
+        class SurfaceIterator {
             public:
                 using iterator_category = std::forward_iterator_tag;
-                using value_type = c_surface&;
-                using difference_type = std::ptrdiff_t;
-                using pointer = c_surface**;
-                using reference = c_surface&;
+                using value_type =        c_surface;
+                using difference_type =   std::ptrdiff_t;
+                using pointer =           c_surface*;
+                using reference =         c_surface&;
 
-                SurfaceIterator(std::vector<c_surface*>::iterator it) : m_it(it) {}
+                SurfaceIterator(std::deque<core::c_surface>* data, std::vector<size_t>::iterator it) : m_it(it), m_data(data){}
 
-                reference operator*() const { return *(*m_it); }
-                c_surface* operator->() const { return *m_it; }
+                reference operator*() const { return (*m_data)[*m_it]; }
+                pointer operator->() const { return &((*m_data)[*m_it]); }
 
                 SurfaceIterator& operator++() { ++m_it; return *this; }
                 SurfaceIterator operator++(int) { SurfaceIterator tmp = *this; ++(*this); return tmp; }
@@ -160,15 +112,38 @@ namespace core {
                 bool operator!=(const SurfaceIterator& other) const { return m_it != other.m_it; }
 
             private:
-                std::vector<c_surface*>::iterator m_it;
-            };
-        c_surface& add(c_settings& settings, std::array<size_t, 2> size, std::string ch, int z, std::array<int, 2> offset);
+                std::vector<size_t>::iterator m_it;
+                std::deque<core::c_surface>* m_data;
+        };
+        core::c_surface& operator[] (const c_surface_ptr& ptr){
+            return m_surfaces[ptr.index];
+        }
+        const core::c_surface& operator[] (const c_surface_ptr& ptr) const{
+            return m_surfaces[ptr.index];
+        }
+        c_surface& at(const c_surface_ptr& ptr);
+        const c_surface& at(const c_surface_ptr& ptr) const;
+        bool is_valid(const c_surface_ptr& ptr) const{
+            if (ptr.index < m_surfaces.size() && m_surfaces[ptr.index].id == ptr.id){
+                return true;
+            }
+            return false;
+        }
+        void remove(const c_surface_ptr& ptr);
+        void remove(size_t id);
+        c_surface_ptr add(std::array<size_t, 2> size, std::array<int, 2> offset, int z);
         void sort();
         size_t size();
         SurfaceIterator begin();
         SurfaceIterator end();
     };
-
+    struct c_settings {
+        drivers::driver& driver;
+        c_surfaces& surfaces;
+        c_cells& cells;
+        uint16_t engine_flags;
+        c_settings(drivers::driver& d, c_surfaces& s, c_cells& c, uint16_t ef): driver(d), surfaces(s), cells(c), engine_flags(ef){}
+    };
     struct c_events{
         std::array<int, 2> mouse_cords = {-1, -1};
         std::vector<Event>& events;

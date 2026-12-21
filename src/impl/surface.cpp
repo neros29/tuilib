@@ -1,5 +1,6 @@
 #include <array>
 #include <cassert>
+#include <memory>
 #include <cstddef>
 #include <cstdlib>
 #include <functional>
@@ -15,94 +16,90 @@
 
 using namespace std;
 using namespace core;
+using const_surf_ptr = std::shared_ptr<const core::c_surface>;
+using surf_ptr = std::shared_ptr<core::c_surface>;
 
-Surface::Surface(c_surface& is) : m_is(is), m_settings(is.settings), id(m_is.id) {}
-Surface::~Surface() {}
-Surface::Surface(Surface &&surf): m_is(surf.m_is), m_settings(surf.m_settings), id(surf.id){}
-Surface &Surface::operator=(Surface &&surf) {
-    if (this != &surf) {
-        m_is = surf.m_is;    // steal pointer
-    }
-    return *this;
+Surface::Surface(core::c_surface_ptr is_ptr, std::weak_ptr<core::c_settings> setts) :  m_setts(setts), m_surf_ptr(is_ptr), m_cell(m_surf_ptr, setts, 0){
+    id = m_surf().id;
 }
+Surface::~Surface() {}
 
 void Surface::fill_bg(int r, int g, int b, int a) {
-    for (size_t i = 0; i != m_is.surface.size(); i++) {
-        m_is.surface[i].bg = {static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), static_cast<uint8_t>(a)};
+    for (size_t i = 0; i != m_surf().surface.size(); i++) {
+        m_surf().surface[i].bg = {static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), static_cast<uint8_t>(a)};
     }
 }
 void Surface::fill_fg(int r, int g, int b, int a) {
-    for (size_t i = 0; i != m_is.surface.size(); i++) {
-        m_is.surface[i].fg = {static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), static_cast<uint8_t>(a)};
+    for (size_t i = 0; i != m_surf().surface.size(); i++) {
+        m_surf().surface[i].fg = {static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), static_cast<uint8_t>(a)};
     }
 }
 void Surface::fill_style(uint32_t s) {
-    for (size_t i = 0; i != m_is.surface.size(); i++) {
-        m_is.surface[i].style = s;
+    for (size_t i = 0; i != m_surf().surface.size(); i++) {
+        m_surf().surface[i].style = s;
     }
 }
 void Surface::fill_ch(std::string_view str) {
     c_cell tmp;
-    m_settings.cells->set_ch(tmp, str);
-    for (size_t i = 0; i != m_is.surface.size(); i++) {
-        m_is.surface[i].ch = tmp.ch;
+    m_settings()->cells.set_ch(tmp, str);
+    for (size_t i = 0; i != m_surf().surface.size(); i++) {
+        m_surf().surface[i].ch = tmp.ch;
     }
 }
 
 void Surface::register_func(function<bool(Event)> func) {
-    m_is.inputFunc = func;
+    m_surf().inputFunc = func;
 }
 
 void Surface::set_z(int zi) {
-    if (zi != m_is.z) {
-        m_is.m_dirty = true;
-        m_is.z = zi;
+    if (zi != m_surf().z) {
+        m_surf().m_dirty = true;
+        m_surf().z = zi;
     }
 }
 int Surface::get_z() const {
-    return m_is.z;
+    return m_surf().z;
 }
 
 array<int, 2> Surface::get_size() const {
-    return {static_cast<int>(m_is.size[0]), static_cast<int>(m_is.size[1])};
+    return {static_cast<int>(m_surf().size[0]), static_cast<int>(m_surf().size[1])};
 }
 array<int, 2> Surface::get_offset() const {
-    return m_is.offset;
+    return m_surf().offset;
 }
 void Surface::set_offset(int x, int y) {
-    if (x != m_is.offset[0] || y != m_is.offset[1]) {
-        m_is.m_dirty = true;
-        m_is.offset[0] = x;
-        m_is.offset[1] = y;
+    if (x != m_surf().offset[0] || y != m_surf().offset[1]) {
+        m_surf().m_dirty = true;
+        m_surf().offset[0] = x;
+        m_surf().offset[1] = y;
     }
 }
 
 void Surface::extend_size(string direction, int amount) {
-    c_cell chr;
-    m_settings.cells->set_ch(chr, m_is.defulat_ch);
+    c_cell cell;
     if (direction == "Down"){
-        m_is.size[1] += amount;
+        m_surf().size[1] += amount;
         if (amount > 0){
-            m_is.surface.resize(m_is.size[0] * m_is.size[1], chr);
+            m_surf().surface.resize(m_surf().size[0] * m_surf().size[1], cell);
         } else {
             size_t ammont_to_erase = std::abs(amount);
-            if (ammont_to_erase > m_is.size[1]){
+            if (ammont_to_erase > m_surf().size[1]){
                 throw invalid_argument("Size must not be zero.");
             } else {
-                m_is.surface.erase(m_is.surface.begin(), m_is.surface.begin() + ammont_to_erase * m_is.size[0]);
+                m_surf().surface.erase(m_surf().surface.begin(), m_surf().surface.begin() + ammont_to_erase * m_surf().size[0]);
             }
         }
     }
     if (direction == "Up"){
-        m_is.size[1] += amount;
+        m_surf().size[1] += amount;
         if (amount > 0){
-            m_is.surface.insert(m_is.surface.begin(), amount * m_is.size[0], chr);
+            m_surf().surface.insert(m_surf().surface.begin(), amount * m_surf().size[0], cell);
         } else {
             size_t ammont_to_erase = std::abs(amount);
-            if (ammont_to_erase > m_is.size[1]){
+            if (ammont_to_erase > m_surf().size[1]){
                 throw invalid_argument("Size must not be zero.");
             } else {
-                m_is.surface.erase(m_is.surface.end() - ammont_to_erase * m_is.size[0], m_is.surface.end());
+                m_surf().surface.erase(m_surf().surface.end() - ammont_to_erase * m_surf().size[0], m_surf().surface.end());
             }
         }
     }
@@ -113,29 +110,29 @@ void Surface::extend_size(string direction, int amount) {
             left_padding = amount;
         }
         if (amount < 0){
-            if (static_cast<size_t>(std::abs(amount)) > m_is.size[1]){
+            if (static_cast<size_t>(std::abs(amount)) > m_surf().size[1]){
                 throw invalid_argument("Size must not be zero.");
             }
             smaller = 0;
         }
-        m_is.size[0] += amount;
-        vector<c_cell> new_vec(m_is.size[0] * m_is.size[1], chr);
-        for (size_t y = 0; y < m_is.size[1] - smaller; y++){
-            for (size_t x = 0; x < m_is.size[0] - smaller; x++){
-                int old_idx = y * (m_is.size[0] - amount) + x;
-                c_cell& ch = m_is.surface[old_idx];
-                if (ch != chr){
-                    int new_idx = y * m_is.size[0] + x + left_padding;
+        m_surf().size[0] += amount;
+        vector<c_cell> new_vec(m_surf().size[0] * m_surf().size[1], cell);
+        for (size_t y = 0; y < m_surf().size[1] - smaller; y++){
+            for (size_t x = 0; x < m_surf().size[0] - smaller; x++){
+                int old_idx = y * (m_surf().size[0] - amount) + x;
+                c_cell& ch = m_surf().surface[old_idx];
+                if (ch != cell){
+                    int new_idx = y * m_surf().size[0] + x + left_padding;
                     new_vec[new_idx] = ch;
                 }
             }
         }
-        m_is.surface.swap(new_vec);
+        m_surf().surface.swap(new_vec);
     }
-    m_is.m_dirty = true;
+    m_surf().m_dirty = true;
 }
 
-void Surface::drawRect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, std::string_view str, std::array<int, 3> fg, std::array<int, 3> bg, int s){
+void Surface::draw_rect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, std::string_view str, std::array<int, 3> fg, std::array<int, 3> bg, int s){
     std::array<size_t, 2> top_l {static_cast<size_t>(top_li[0]), static_cast<size_t>(top_li[1])};
     std::array<size_t, 2> bottom_r {static_cast<size_t>(bottom_ri[0]), static_cast<size_t>(bottom_ri[1])};
     // create list of lines
@@ -149,8 +146,8 @@ void Surface::drawRect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, 
     }
     str_line.push_back(str.substr(start));
 
-    size_t width = min(m_is.size[0], bottom_r[0]);
-    size_t height = min(m_is.size[1], bottom_r[1]);
+    size_t width = min(m_surf().size[0], bottom_r[0]);
+    size_t height = min(m_surf().size[1], bottom_r[1]);
 
     bool apply_fg {fg[0] >= 0 && fg[1] >= 0 && fg[2] >= 0};
     bool apply_bg {bg[0] >= 0 && bg[1] >= 0 && bg[2] >= 0};
@@ -167,11 +164,11 @@ void Surface::drawRect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, 
         int place_holder = 0;
         size_t str_idx = 0;
         for (size_t x = top_l[0]; x < width; x ++){
-            int idx = y * m_is.size[0] + x;
-            c_cell& cell = m_is.surface[idx];
+            int idx = y * m_surf().size[0] + x;
+            c_cell& cell = m_surf().surface[idx];
             if (place_holder > 0){
                 place_holder --;
-                m_settings.cells->set_multi_cell_idx(cell, place_holder_value); 
+                m_settings()->cells.set_multi_cell_idx(cell, place_holder_value); 
             }
             else if (str_idx < line.size()){
                 int byte_width = core_utils::c_utf8_byte_len(line[str_idx]);
@@ -184,40 +181,42 @@ void Surface::drawRect(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, 
                         {-1, -1},
                         place_holder + 1
                     };
-                    place_holder_value = m_settings.cells->set_multi_cell(cell, mc);
+                    place_holder_value = m_settings()->cells.set_multi_cell(cell, mc);
                 } else {
-                    m_settings.cells->set_ch(cell, ch);
+                    m_settings()->cells.set_ch(cell, ch);
                 }
                 str_idx += byte_width;
             } else {
-                m_settings.cells->set_ch(cell, ' ');
+                m_settings()->cells.set_ch(cell, ' ');
             }
             if (apply_fg) cell.fg = {static_cast<uint8_t>(fg[0]), static_cast<uint8_t>(fg[1]), static_cast<uint8_t>(fg[2]), 255};
             if (apply_bg) cell.bg = {static_cast<uint8_t>(bg[0]), static_cast<uint8_t>(bg[1]), static_cast<uint8_t>(bg[2]), 255};
             if (apply_s) cell.style = s;
         }
     }
-    m_is.m_dirty = true;
+    m_surf().m_dirty = true;
 }
-void Surface::drawMultyCell(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, std::string_view str, int ammont, std::array<int, 2> cords, uint16_t flags){
+void Surface::draw_multi_cell(std::array<int, 2> top_li, std::array<int, 2> bottom_ri, std::string_view str, int ammont, std::array<int, 2> cords, uint16_t flags){
     std::array<size_t, 2> top_l {static_cast<size_t>(top_li[0]), static_cast<size_t>(top_li[1])};
     std::array<size_t, 2> bottom_r {static_cast<size_t>(bottom_ri[0]), static_cast<size_t>(bottom_ri[1])};
-    size_t width = min(m_is.size[0], bottom_r[0]);
-    size_t height = min(m_is.size[1], bottom_r[1]);
+    size_t width = min(m_surf().size[0], bottom_r[0]);
+    size_t height = min(m_surf().size[1], bottom_r[1]);
     c_multi_cell c{std::string(str), cords, {-1, -1}, ammont};
     int c_idx = -1;
     for (size_t y  = top_l[1]; y < height; y ++){
         for (size_t x  = top_l[0]; x < width; x ++){
-            int idx = y * m_is.size[0] + x;
-            c_cell& cell = m_is.surface[idx];
+            int idx = y * m_surf().size[0] + x;
+            c_cell& cell = m_surf().surface[idx];
             cell.flags |= flags;
             if (c_idx == -1){
-                c_idx = m_settings.cells->set_multi_cell(cell, c);
+                c_idx = m_settings()->cells.set_multi_cell(cell, c);
             } else {
-                m_settings.cells->set_multi_cell_idx(cell, c_idx);
+                m_settings()->cells.set_multi_cell_idx(cell, c_idx);
             }
         }
     }
 }
-Cell Surface::operator[](int x) {return Cell(m_is, m_is.surface[x]); }
-const Cell Surface::operator[](int x) const { return Cell(m_is, m_is.surface[x]); }
+Cell& Surface::operator[](int x) {
+    m_cell.set_internal_surf_idx(x);
+    return m_cell; 
+}

@@ -11,7 +11,7 @@ c_event_bus::~c_event_bus(){}
 void c_event_bus::distribute(c_events& events){
     for (Event e: events.events){
         bool ate = false;
-        for (c_surface& surf : *m_settings.surfaces){
+        for (c_surface& surf : m_settings.surfaces){
             surf.mouse_cords = {events.mouse_cords[0] - surf.offset[0], events.mouse_cords[1] - surf.offset[1]};
             e.mouse_cords = surf.mouse_cords;
             if (!ate && surf.inputFunc != nullptr){ 

@@ -434,7 +434,7 @@ void c_input_parser::m_fill_context(){
 
 c_events c_input_parser::wait_events(int timeout_ms){
     m_events.clear();
-    m_buff += m_settings.driver->poll_read_func(timeout_ms);
+    m_buff += m_settings.driver.poll_read_func(timeout_ms);
     if (!m_buff.empty()){
         size_t idx = parseInput(m_buff, m_state, m_data, m_cont);
         m_buff.erase(m_buff.begin(), m_buff.begin() + idx);

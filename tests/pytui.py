@@ -323,8 +323,8 @@ class Tui:
     def __init__(self) -> None:
         self._tui = tui.Tui()
 
-    def append(self, size: list[int], offset: list[int], ch: str, z: int):
-        return Surface(self._tui.append(size, offset, ch, z))
+    def append(self, size: list[int], offset: list[int], z: int):
+        return Surface(self._tui.append(size, offset, z))
 
     def cleanup(self):
         self._tui.cleanup()

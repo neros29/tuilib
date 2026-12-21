@@ -3,6 +3,7 @@
 #include <string>
 #include <array>
 #include <inttypes.h>
+#include <memory>
 #include <sys/ioctl.h>
 #include "core_types.h"
 #include "../drivers/drivers.h"
@@ -26,6 +27,7 @@ namespace core{
         core::c_cells m_cells;
 
         c_settings m_settings;
+        std::shared_ptr<c_settings> m_extern_settings;
         bool m_isSurfaceSorted;
         void m_sortSurfaces();
 
@@ -43,19 +45,22 @@ namespace core{
         c_engine(std::string input_str, std::string ouput_str, std::array<int, 4> draw_rect, uint16_t engine_flags, uint16_t driver_flags);
         ~c_engine();
 
-        int amontOfSurfaces(){
+        int amont_of_surfaces(){
             return m_surfaces.size();
         }
-        int amontOfCharacters(){
+        int amont_of_characters(){
             return (m_draw_rect[2] - m_draw_rect[0]) * (m_draw_rect[3] - m_draw_rect[1]);
         }
+        std::weak_ptr<c_settings> get_settings(){
+            return m_extern_settings;
+        };
         std::array<int, 2> get_cursor_pos();
         void set_draw_rect(std::array<int, 4> rect);
         void cleanup();
-        c_surface& addSurface(std::array<size_t, 2> size, std::array<int, 2> offset, std::string ch = " ", int z = -1);
-        void renderTick();
-        void inputTick(int wait_input_ms = -1);
-        std::array<size_t, 2> getScreenSize();
-        int charactersRendered();
+        core::c_surface_ptr add_surface(std::array<size_t, 2> size, std::array<int, 2> offset, int z = -1);
+        void render_tick();
+        void input_tick(int wait_input_ms = -1);
+        std::array<size_t, 2> get_screen_size();
+        int characters_rendered();
     };
 }

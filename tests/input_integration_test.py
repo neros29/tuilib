@@ -9,7 +9,7 @@ class Main:
         self.tui = pytui.Tui()
         self.test_events = events
         self.results = [[None for event in test[1]] for test in events]
-        self.surf = self.tui.append([50, 5], [10, 10], " ", 0)
+        self.surf = self.tui.append([50, 5], [10, 10], 0)
         self.surf.fill_bg(255, 0, 0)
         self.surf.fill_fg(255, 255, 255)
         self.surf.register_func(self.events)

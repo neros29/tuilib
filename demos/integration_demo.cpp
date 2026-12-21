@@ -20,20 +20,20 @@ public:
         surf.fill_bg(0, 0, 0, 100);
         surf.fill_fg(0xbf, 0xc1, 0xc8);
         surf.register_func([this](Event e) {return events(e);});
-        surf.set_visable(false);
+        surf.set_visible(false);
     }
     void update(){
         int y = 0;
         for (std::array<std::string, 3>& line : logs){
             std::string_view header = "EVENT: ";
-            surf.drawRect({0, y}, {static_cast<int>(header.size()), y + 1}, header);
+            surf.draw_rect({0, y}, {static_cast<int>(header.size()), y + 1}, header);
 
             int size = (surf.get_size()[0] - header.size()) / 3;
 
             for (size_t i = 0; i < line.size(); i ++){
                 int start = header.size() + i * size;
                 int end = start + (header.size() + (i  + 1) * size);
-                surf.drawRect({start, y}, {end, y + 1}, line[i]);
+                surf.draw_rect({start, y}, {end, y + 1}, line[i]);
             }
             y += 1;
         }
@@ -51,11 +51,11 @@ public:
         return false;
     }
     bool ToggleShown(){
-        if (!surf.get_visable()){
-            surf.set_visable(true);
+        if (!surf.get_visible()){
+            surf.set_visible(true);
             return true;
         } else {
-            surf.set_visable(false);
+            surf.set_visible(false);
             return false;
         }
     };
@@ -69,7 +69,7 @@ public:
     Debug(Surface s, std::string t): surf(std::move(s)), str(t){
         surf.fill_bg(0, 0, 0, 100);
         surf.fill_fg(0xbf, 0xc1, 0xc8);
-        surf.set_visable(false);
+        surf.set_visible(false);
         init_text();
     }
 
@@ -158,11 +158,11 @@ public:
         }
     }
     bool ToggleShown(){
-        if (!surf.get_visable()){
-            surf.set_visable(true);
+        if (!surf.get_visible()){
+            surf.set_visible(true);
             return true;
         } else {
-            surf.set_visable(false);
+            surf.set_visible(false);
             return false;
         }
     };
@@ -320,55 +320,55 @@ Clicked at: x:{MOUSE_X:3} y: {MOUSE_Y:3}
         if (debug_is_shown){
             debug_surf.draw(values);
         }
-        tui.renderTick();
-        clock.tick([this](int x){tui.inputTick(x);});
+        tui.render_tick();
+        clock.tick([this](int x){tui.input_tick(x);});
     }
 public:
     Main(): 
         tui({-1, -1, -1, -1}, "/dev/stdin", "/dev/stdout", engine_flags::NONE, (drivers::setup_flags::NORMAL | drivers::setup_flags::MOUSE_DRAG_MOVEMENT) | drivers::setup_flags::APPLICATION),
-        event(tui.addSurface({tui.getScreenSize()[0], tui.getScreenSize()[1]}, {0, 0}, " ", 1000)),
-        debug_surf(tui.addSurface({(tui.getScreenSize()[0] / 3) * 2, tui.getScreenSize()[1]}, {0, 0}, " ", 100), debug_format_str),
-        scroll(tui.addSurface({tui.getScreenSize()[0] / 3, tui.getScreenSize()[1]},{tui.getScreenSize()[0] / 3 * 2, 0}, " ", 100000)),
-        surf1(tui.addSurface({40, 10}, {20, 22}, " ", 70)),
-        surf2(tui.addSurface({40, 10}, surf2_offset, " ", 80)),
-        surf3(tui.addSurface({40, 10}, {0, 0}, " ", 90)),
-        surf4(tui.addSurface({41, 20}, {102, 22}, " ", 60)),
+        event(tui.add_surface({tui.get_screen_size()[0], tui.get_screen_size()[1]}, {0, 0}, 1000)),
+        debug_surf(tui.add_surface({(tui.get_screen_size()[0] / 3) * 2, tui.get_screen_size()[1]}, {0, 0}, 100), debug_format_str),
+        scroll(tui.add_surface({tui.get_screen_size()[0] / 3, tui.get_screen_size()[1]},{tui.get_screen_size()[0] / 3 * 2, 0}, 100000)),
+        surf1(tui.add_surface({40, 10}, {20, 22}, 70)),
+        surf2(tui.add_surface({40, 10}, surf2_offset, 80)),
+        surf3(tui.add_surface({40, 10}, {0, 0}, 90)),
+        surf4(tui.add_surface({41, 20}, {102, 22}, 60)),
         clock(fps, 0.02)
     {
         // tui.setDrawRect({-1, tui.getCursorPos()[0] - 1, -1, -1});
-        event.set_visable(false);
+        event.set_visible(false);
         event.register_func([this](Event e){
                 return events(e);
                 });
         surf1.fill_fg(0xbf, 0xc1, 0xc8, 200);
         surf1.fill_bg(0x57, 0xA4, 0x90, 200);
-        surf1.drawRect({5, 2}, surf1.get_size(), surf1_text);
+        surf1.draw_rect({5, 2}, surf1.get_size(), surf1_text);
         surf2.fill_fg(0xbf, 0xc1, 0xc8);
         surf2.fill_bg(0x10,0x50, 0x10, 200);
         surf2.fill_style(styles::UNDERLINE | styles::BOLD);
-        surf2.drawRect({5, 2}, surf2.get_size(), surf2_text);
+        surf2.draw_rect({5, 2}, surf2.get_size(), surf2_text);
         surf3.fill_bg(0x57, 0xA4, 0x90, 200);
         surf3.fill_fg(0xbf, 0xc1, 0xc8, 200);
 
 
-        surf3.drawMultyCell({0, 0}, {3, 3}, "\x1b]66;s=3;T\a", 9);
-        surf3.drawMultyCell({3, 0}, {6, 3}, "\x1b]66;s=3;r\a", 9);
-        surf3.drawMultyCell({6, 0}, {9, 3}, "\x1b]66;s=3;i\a", 9);
-        surf3.drawMultyCell({9, 0}, {12, 3}, "\x1b]66;s=3;p\a", 9);
-        surf3.drawMultyCell({12, 0}, {15, 3}, "\x1b]66;s=3;l\a", 9);
-        surf3.drawMultyCell({15, 0}, {18, 3}, "\x1b]66;s=3;e\a", 9);
-        surf3.drawMultyCell({18, 0}, {21, 3}, "\x1b]66;s=3; \a", 9);
-        surf3.drawMultyCell({21, 0}, {24, 3}, "\x1b]66;s=3;s\a", 9);
-        surf3.drawMultyCell({24, 0}, {27, 3}, "\x1b]66;s=3;i\a", 9);
-        surf3.drawMultyCell({27, 0}, {30, 3}, "\x1b]66;s=3;z\a", 9);
-        surf3.drawMultyCell({30, 0}, {33, 3}, "\x1b]66;s=3;e\a", 9);
-        surf3.drawMultyCell({33, 0}, {36, 3}, "\x1b]66;s=3;d\a", 9);
+        surf3.draw_multi_cell({0, 0}, {3, 3}, "\x1b]66;s=3;T\a", 9);
+        surf3.draw_multi_cell({3, 0}, {6, 3}, "\x1b]66;s=3;r\a", 9);
+        surf3.draw_multi_cell({6, 0}, {9, 3}, "\x1b]66;s=3;i\a", 9);
+        surf3.draw_multi_cell({9, 0}, {12, 3}, "\x1b]66;s=3;p\a", 9);
+        surf3.draw_multi_cell({12, 0}, {15, 3}, "\x1b]66;s=3;l\a", 9);
+        surf3.draw_multi_cell({15, 0}, {18, 3}, "\x1b]66;s=3;e\a", 9);
+        surf3.draw_multi_cell({18, 0}, {21, 3}, "\x1b]66;s=3; \a", 9);
+        surf3.draw_multi_cell({21, 0}, {24, 3}, "\x1b]66;s=3;s\a", 9);
+        surf3.draw_multi_cell({24, 0}, {27, 3}, "\x1b]66;s=3;i\a", 9);
+        surf3.draw_multi_cell({27, 0}, {30, 3}, "\x1b]66;s=3;z\a", 9);
+        surf3.draw_multi_cell({30, 0}, {33, 3}, "\x1b]66;s=3;e\a", 9);
+        surf3.draw_multi_cell({33, 0}, {36, 3}, "\x1b]66;s=3;d\a", 9);
 
         surf4.fill_fg(0xbf, 0xc1, 0xc8, 200);
         std::string data = "L2hvbWUvbmVyb3MvRGVza3RvcC9hbmltZS1mZXRjaC1pbWFnZXMvS2FuYSBBcmltYS5wbmc=";
         std::cout << "\x1b_Ga=t,t=f,f=100,m=0,i=23457;" <<  data <<  "\x1b\\";
         std::cout.flush();
-        surf4.drawMultyCell({0, 0}, {41, 20}, "\x1b_Ga=p,i=23457,p=490,m=0,c=41,q=2,C=1,z=-1073741825;\x1b\\", 1, {0, 0}, flags::DRAW_OVER | flags::ZERO_WIDTH | flags::NO_ALPHA_BLEND);
+        surf4.draw_multi_cell({0, 0}, {41, 20}, "\x1b_Ga=p,i=23457,p=490,m=0,c=41,q=2,C=1,z=-1073741825;\x1b\\", 1, {0, 0}, flags::DRAW_OVER | flags::ZERO_WIDTH | flags::NO_ALPHA_BLEND);
         logger::info("[Main] Exiting Constructor.");
     }
     ~Main(){
@@ -382,7 +382,7 @@ public:
             if (debug_is_shown){
                 auto frame_start = std::chrono::high_resolution_clock::now(); 
                 if (frame_count > 0){
-                    double t = tui.charactersRendered() / static_cast<double>(frame_count);
+                    double t = tui.characters_rendered() / static_cast<double>(frame_count);
                     cpf = (alpha * t) + ((1.0 - alpha) * cpf);
                     values["CHARACTERS_DRAWN"] = std::to_string(cpf);
                 }
@@ -390,11 +390,11 @@ public:
                 values["TFPS"] = std::to_string(fps);
                 values["RUN_TIME"] = std::to_string(static_cast<double>(std::chrono::duration_cast<std::chrono::milliseconds>(frame_start - start).count()) / 1000.0);
                 values["FRAMES_RENDERED"] = std::to_string(frame_count);
-                values["FRAMES_SKIPPED"] = std::to_string(tui.skipedFrames());
-                values["SURFACES"] = std::to_string(tui.amontOfSurfaces());
-                values["THEIGHT"] = std::to_string(tui.getScreenSize()[1]);
-                values["TWIDTH"] = std::to_string(tui.getScreenSize()[0]);
-                values["TOTAL_CELLS"] = std::to_string(tui.getScreenSize()[0] * tui.getScreenSize()[1]);
+                values["FRAMES_SKIPPED"] = std::to_string(tui.frames_skipped());
+                values["SURFACES"] = std::to_string(tui.amount_of_Surfaces());
+                values["THEIGHT"] = std::to_string(tui.get_screen_size()[1]);
+                values["TWIDTH"] = std::to_string(tui.get_screen_size()[0]);
+                values["TOTAL_CELLS"] = std::to_string(tui.get_screen_size()[0] * tui.get_screen_size()[1]);
                 values["MOUSE_X"] = std::to_string(clicked[0]);
                 values["MOUSE_Y"] = std::to_string(clicked[1]);
 

@@ -108,7 +108,7 @@ bool default_driver_factory::m_cheack_cap(std::string_view seqs, std::array<char
 void default_driver_factory::m_decied(){
     logger::debug("[default_driver_factory] Deciding terminal capability.");
     std::vector<uint16_t> results;
-    if (m_d_context.setup_flag & setup_flags::KITTY_INPUT_DECIED){
+    if (m_d_context.setup_flag & setup_flags::KITTY_INPUT_DECIDE){
         if (m_cheack_cap("\x1b[?u", {'?', 'u'})){
             logger::debug("[default_driver_factory] Kitty keyboard protocol supported.");
             m_d_context.setup_flag |= setup_flags::FORCE_KITTY_INPUT_1;

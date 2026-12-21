@@ -50,7 +50,7 @@ PYBIND11_MODULE(pytuilib, m) {
         .def("offset", &Surface::get_offset)
         .def("size", &Surface::get_size)
         // .def("blit", &Surface::blit, py::arg("surf"))
-        .def("draw_rect", &Surface::drawRect, py::arg("top_left"),  py::arg("bottom_right"), py::arg("str"), py::arg("fg"), py::arg("bg"), py::arg("style"))
+        .def("draw_rect", &Surface::draw_rect, py::arg("top_left"),  py::arg("bottom_right"), py::arg("str"), py::arg("fg"), py::arg("bg"), py::arg("style"))
         // .def("register_keys", &Surface::register_keys, py::arg("keys"))
         // .def("get_event", &Surface::get_event, py::arg("event"))
         .def("register_func", &Surface::register_func, py::arg("func"))
@@ -71,20 +71,18 @@ PYBIND11_MODULE(pytuilib, m) {
             [](TuiLib& self,
                std::array<int, 2> size,
                std::array<int, 2> offset,
-               std::string ch,
                int z) -> Surface {
                 // Screen::append signature: (size, offset, ch, z)
-                return self.addSurface(size, offset, ch, z);
+                return self.add_surface(size, offset, z);
             },
             py::arg("size"),
             py::arg("offset"),
-            py::arg("ch") = " ",
             py::arg("z") = -1
             // py::return_value_policy::reference_internal
         )
-        .def("getScreenSize", &TuiLib::getScreenSize)
-        .def("renderTick", &TuiLib::renderTick)
-        .def("inputTick", &TuiLib::inputTick, py::arg("timeout_ms"))
+        .def("getScreenSize", &TuiLib::get_screen_size)
+        .def("renderTick", &TuiLib::render_tick)
+        .def("inputTick", &TuiLib::input_tick, py::arg("timeout_ms"))
         .def("cleanup", &TuiLib::cleanup);
     // -----------------
     // Event

@@ -10,14 +10,14 @@ namespace drivers {
         constexpr uint16_t MOUSE_CLICKS_ONLY = 0x1 << 2 ;
         constexpr uint16_t MOUSE_DRAG_MOVEMENT = 0x1 << 3 ;
         constexpr uint16_t MOUSE_ALL_MOVEMENT = 0x1 << 4 ;
-        constexpr uint16_t KITTY_INPUT_DECIED = 0x1 << 5 ;
+        constexpr uint16_t KITTY_INPUT_DECIDE = 0x1 << 5 ;
         constexpr uint16_t FORCE_KITTY_INPUT_1 = 0x1 << 6 ;
-        constexpr uint16_t NORMAL = MOUSE_DRAG_MOVEMENT | APPLICATION | STANDARD | KITTY_INPUT_DECIED;
+        constexpr uint16_t NORMAL = MOUSE_DRAG_MOVEMENT | APPLICATION | STANDARD | KITTY_INPUT_DECIDE;
     }
 }
 namespace flags{
     constexpr uint16_t NONE = 0;
-    constexpr uint16_t MULTY_CELL = 1 << 1;
+    constexpr uint16_t MULTI_CELL = 1 << 1;
     constexpr uint16_t DRAW_OVER = 1 << 2;
     constexpr uint16_t ZERO_WIDTH = 1 << 3;
     constexpr uint16_t NO_ALPHA_BLEND = 1 << 4;

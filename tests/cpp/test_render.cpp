@@ -38,10 +38,9 @@ public:
     }
 protected:
     void SetUp() override {
-        surfs = core::c_surfaces();
         cells = core::c_cells();
-        settings.surfaces = &surfs;
-        settings.cells = &cells;
+        settings.surfaces = core::c_surfaces();
+        settings.cells = core::c_cells();
         settings.engine_flags = 0;
 
         written.clear();
@@ -53,56 +52,67 @@ protected:
         multi_cell_count.clear();
     }
 };
-
+static void fill_ch(core::c_settings& sets, core::c_surface& surf, std::string_view chr){
+    for (size_t i = 0; i < surf.surface.size(); i ++){
+        sets.cells.set_ch(surf[i], chr);
+    }
+}
 // c_render
 TEST_F(Render, renderStanerderd){
-    settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
-    settings.surfaces->sort();
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
+    settings.surfaces.sort();
     
     creat_empty_screen(4, 4);
 
     c_render_internals::render(settings, size, screen, multi_cell_count, multi_cell_color);
-    EXPECT_EQ(settings.cells->get_ch(screen[0]), "#");
-    EXPECT_EQ(settings.cells->get_ch(screen[1 * 4 + 1]), "#");
-    EXPECT_EQ(settings.cells->get_ch(screen[1 * 4 + 2]), "");
-    EXPECT_EQ(settings.cells->get_ch(screen[3 * 4 + 3]), "");
+    EXPECT_EQ(settings.cells.get_ch(screen[0]), "#");
+    EXPECT_EQ(settings.cells.get_ch(screen[1 * 4 + 1]), "#");
+    EXPECT_EQ(settings.cells.get_ch(screen[1 * 4 + 2]), "");
+    EXPECT_EQ(settings.cells.get_ch(screen[3 * 4 + 3]), "");
 }
 TEST_F(Render, renderLayerd){
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     surf1.surface[0].style = styles::BOLD;
-    core::c_surface& surf2 = settings.surfaces->add(settings, {2, 2}, "%", 1, {0, 0});
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 1));
+    fill_ch(settings, surf2, "%");
     surf2.surface[0].style = styles::UNDERLINE;
-    settings.surfaces->sort();
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
     c_render_internals::render(settings, size, screen, multi_cell_count, multi_cell_color);
-    EXPECT_EQ(settings.cells->get_ch(screen[0]), "%");
+    EXPECT_EQ(settings.cells.get_ch(screen[0]), "%");
     EXPECT_TRUE(screen[0].style & styles::UNDERLINE);
-    EXPECT_EQ(settings.cells->get_ch(screen[1 * 4 + 1]), "%");
+    EXPECT_EQ(settings.cells.get_ch(screen[1 * 4 + 1]), "%");
 }
 
 TEST_F(Render, renderInvisable){
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     surf1.surface[0].style = styles::BOLD;
-    core::c_surface& surf2 = settings.surfaces->add(settings, {2, 2}, "%", 1, {0, 0});
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 1));
+    fill_ch(settings, surf2, "%");
     surf2.surface[0].style = styles::UNDERLINE;
     surf2.visable = false;
-    settings.surfaces->sort();
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
     c_render_internals::render(settings, size, screen, multi_cell_count, multi_cell_color);
-    EXPECT_EQ(settings.cells->get_ch(screen[0]), "#");
+    EXPECT_EQ(settings.cells.get_ch(screen[0]), "#");
     EXPECT_TRUE(screen[0].style & styles::BOLD);
-    EXPECT_EQ(settings.cells->get_ch(screen[1 * 4 + 1]), "#");
+    EXPECT_EQ(settings.cells.get_ch(screen[1 * 4 + 1]), "#");
 }
 TEST_F(Render, renderBgAlpha){
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     surf1.surface[0].bg = {255, 0, 0, 50};
-    core::c_surface& surf2 = settings.surfaces->add(settings, {2, 2}, "%", 1, {0, 0});
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 1));
+    fill_ch(settings, surf2, "%");
     surf2.surface[0].bg = {0, 255, 0, 100};
-    settings.surfaces->sort();
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
@@ -110,12 +120,14 @@ TEST_F(Render, renderBgAlpha){
     EXPECT_EQ(screen[0].bg, core_utils::c_blend_colors(surf2.surface[0].bg, surf1.surface[0].bg));
 }
 TEST_F(Render, renderFgAlpha){
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     surf1.surface[0].bg = {255, 0, 0, 50};
-    core::c_surface& surf2 = settings.surfaces->add(settings, {2, 2}, "%", 1, {0, 0});
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 1));
+    fill_ch(settings, surf2, "%");
     surf2.surface[0].fg = {0, 255, 0, 100};
     surf2.surface[0].bg = {0, 255, 0, 0};
-    settings.surfaces->sort();
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
@@ -123,27 +135,31 @@ TEST_F(Render, renderFgAlpha){
     EXPECT_EQ(screen[0].fg, core_utils::c_blend_colors(surf2.surface[0].fg, surf1.surface[0].bg));
 }
 TEST_F(Render, renderChAlpha){
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     surf1.surface[0].bg = {255, 0, 0, 50};
-    core::c_surface& surf2 = settings.surfaces->add(settings, {2, 2}, " ", 1, {0, 0});
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 1));
+    fill_ch(settings, surf2, " ");
     surf2.surface[0].fg = {0, 255, 0, 100};
     surf2.surface[0].bg = {0, 255, 0, 0};
-    settings.surfaces->sort();
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
     c_render_internals::render(settings, size, screen, multi_cell_count, multi_cell_color);
     EXPECT_EQ(screen[0].fg, core_utils::c_blend_colors(surf1.surface[0].fg, surf1.surface[0].bg));
-    EXPECT_EQ(settings.cells->get_ch(screen[0]), "#");
+    EXPECT_EQ(settings.cells.get_ch(screen[0]), "#");
 }
 TEST_F(Render, renderAlphaWithNO_ALPHA_BLENDING){
     settings.engine_flags |= engine_flags::NO_ALPHA_BLEND;
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     surf1.surface[0].bg = {255, 0, 0, 50};
-    core::c_surface& surf2 = settings.surfaces->add(settings, {2, 2}, "%", 1, {0, 0});
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 1));
+    fill_ch(settings, surf2, "%");
     surf2.surface[0].fg = {0, 255, 0, 100};
     surf2.surface[0].bg = {0, 255, 0, 0};
-    settings.surfaces->sort();
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
@@ -152,12 +168,14 @@ TEST_F(Render, renderAlphaWithNO_ALPHA_BLENDING){
     EXPECT_EQ(screen[0].bg, surf2.surface[0].bg);
 }
 TEST_F(Render, renderInvsiable){
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     surf1.surface[0].bg = {255, 0, 0, 50};
-    core::c_surface& surf2 = settings.surfaces->add(settings, {2, 2}, "%", 1, {0, 0});
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 1));
+    fill_ch(settings, surf2, "%");
     surf2.surface[0].fg = {0, 255, 0, 100};
     surf2.surface[0].bg = {0, 255, 0, 0};
-    settings.surfaces->sort();
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
@@ -165,57 +183,62 @@ TEST_F(Render, renderInvsiable){
     EXPECT_EQ(screen[0].fg, core_utils::c_blend_colors(surf2.surface[0].fg, surf1.surface[0].bg));
 }
 TEST_F(Render, rendermultiCellStanderd){
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     core::c_multi_cell mc{"そ", {-1, -1}, {-1, -1}, 2};
-    int idx = settings.cells->set_multi_cell(surf1[0], mc);
-    settings.cells->set_multi_cell_idx(surf1[1], idx);
+    int idx = settings.cells.set_multi_cell(surf1[0], mc);
+    settings.cells.set_multi_cell_idx(surf1[1], idx);
 
-    settings.surfaces->sort();
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
     c_render_internals::render(settings, size, screen, multi_cell_count, multi_cell_color);
 
-    EXPECT_EQ(settings.cells->get_multi_cell(screen[0]), mc);
-    EXPECT_EQ(settings.cells->get_multi_cell(screen[1]), mc);
+    EXPECT_EQ(settings.cells.get_multi_cell(screen[0]), mc);
+    EXPECT_EQ(settings.cells.get_multi_cell(screen[1]), mc);
     EXPECT_EQ(multi_cell_count[idx], 2);
 }
 
 TEST_F(Render, rendermultiCellPartialCoverd){
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     core::c_multi_cell mc{"そ", {-1, -1}, {-1, -1}, 2};
-    int idx = settings.cells->set_multi_cell(surf1[0], mc);
-    settings.cells->set_multi_cell_idx(surf1[1], idx);
+    int idx = settings.cells.set_multi_cell(surf1[0], mc);
+    settings.cells.set_multi_cell_idx(surf1[1], idx);
 
-    settings.surfaces->add(settings, {2, 2}, "%", 1, {1, 0});
-    settings.surfaces->sort();
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {1, 0}, 1));
+    fill_ch(settings, surf2, "%");
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
     c_render_internals::render(settings, size, screen, multi_cell_count, multi_cell_color);
 
-    EXPECT_EQ(settings.cells->get_multi_cell(screen[0]), mc);
-    EXPECT_FALSE(settings.cells->is_multi_cel(screen[1]));
-    EXPECT_EQ(settings.cells->get_ch(screen[1]), "%");
+    EXPECT_EQ(settings.cells.get_multi_cell(screen[0]), mc);
+    EXPECT_FALSE(settings.cells.is_multi_cel(screen[1]));
+    EXPECT_EQ(settings.cells.get_ch(screen[1]), "%");
     EXPECT_EQ(multi_cell_count[idx], 1);
 }
 
 TEST_F(Render, rendermultiCellOnEdge){
-    core::c_surface& surf1 = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf1 = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf1, "#");
     core::c_multi_cell mc{"そ", {-1, -1}, {-1, -1}, 2};
-    int idx = settings.cells->set_multi_cell(surf1[0], mc);
+    int idx = settings.cells.set_multi_cell(surf1[0], mc);
     surf1.surface[0].bg = {255, 0, 0, 255};
-    settings.cells->set_multi_cell_idx(surf1[1], idx);
+    settings.cells.set_multi_cell_idx(surf1[1], idx);
 
-    settings.surfaces->add(settings, {2, 2}, " ", 1, {1, 0});
-    settings.surfaces->sort();
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {1, 0}, 1));
+    fill_ch(settings, surf2, " ");
+    settings.surfaces.sort();
 
     creat_empty_screen(4, 4);
 
     c_render_internals::render(settings, size, screen, multi_cell_count, multi_cell_color);
 
-    EXPECT_EQ(settings.cells->get_multi_cell(screen[0]), mc);
-    EXPECT_TRUE(settings.cells->is_multi_cel(screen[1]));
+    EXPECT_EQ(settings.cells.get_multi_cell(screen[0]), mc);
+    EXPECT_TRUE(settings.cells.is_multi_cel(screen[1]));
     EXPECT_EQ(multi_cell_count[idx], 1);
 }
 
@@ -223,7 +246,7 @@ TEST_F(Render, rendermultiCellOnEdge){
 TEST_F(Render, generate_ansiStandard){
     core::c_cell cell;
     core::c_cell last_cell;
-    settings.cells->set_ch(cell, "s");
+    settings.cells.set_ch(cell, "s");
     cell.fg = {255, 255, 255, 255};
     cell.bg = {255, 0, 0, 255};
     std::string buff {""};
@@ -233,7 +256,7 @@ TEST_F(Render, generate_ansiStandard){
 TEST_F(Render, generate_ansiStyle){
     core::c_cell cell;
     core::c_cell last_cell;
-    settings.cells->set_ch(cell, "s");
+    settings.cells.set_ch(cell, "s");
     cell.bg = {255, 0, 0, 255};
     cell.fg = {255, 255, 255, 255};
     cell.style = styles::BOLD;
@@ -244,7 +267,7 @@ TEST_F(Render, generate_ansiStyle){
 TEST_F(Render, generate_ansiDefaultBg){
     core::c_cell cell;
     core::c_cell last_cell;
-    settings.cells->set_ch(cell, "s");
+    settings.cells.set_ch(cell, "s");
     cell.bg = {255, 0, 0, 0};
     cell.fg = {255, 255, 255, 255};
     std::string buff {""};
@@ -254,7 +277,7 @@ TEST_F(Render, generate_ansiDefaultBg){
 TEST_F(Render, generate_ansiDefaultFg){
     core::c_cell cell;
     core::c_cell last_cell;
-    settings.cells->set_ch(cell, "s");
+    settings.cells.set_ch(cell, "s");
     cell.bg = {255, 0, 0, 255};
     cell.fg = {255, 255, 255, 0};
     std::string buff {""};
@@ -271,7 +294,7 @@ TEST_F(Render, generate_ansiNoCh){
 TEST_F(Render, generate_ansiSkipBg){
     core::c_cell cell;
     core::c_cell last_cell;
-    settings.cells->set_ch(cell, "s");
+    settings.cells.set_ch(cell, "s");
     cell.bg = {255, 0, 0, 255};
     cell.fg = {255, 255, 255, 255};
     last_cell.bg = {255, 0, 0, 255};
@@ -282,7 +305,7 @@ TEST_F(Render, generate_ansiSkipBg){
 TEST_F(Render, generate_ansiSkipFg){
     core::c_cell cell;
     core::c_cell last_cell;
-    settings.cells->set_ch(cell, "s");
+    settings.cells.set_ch(cell, "s");
     cell.bg = {255, 0, 0, 255};
     cell.fg = {255, 255, 255, 255};
     last_cell.fg = {255, 255, 255, 255};
@@ -293,7 +316,7 @@ TEST_F(Render, generate_ansiSkipFg){
 TEST_F(Render, generate_ansiSkipFgIsSpace){
     core::c_cell cell;
     core::c_cell last_cell;
-    settings.cells->set_ch(cell, " ");
+    settings.cells.set_ch(cell, " ");
     cell.bg = {255, 0, 0, 255};
     cell.fg = {255, 255, 255, 255};
     std::string buff {""};
@@ -323,41 +346,46 @@ TEST(RenderUtils, generate_negative_stylesStanderd){
 
 // Full Integration
 TEST_F(Render, IntegrationStanderd){
-    settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface& surf = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf, "#");
     render->flip({0, 0, 2, 2});
     EXPECT_EQ(written, "\x1B[?25l\x1B[1;1H##\x1B[2;1H##\x1B[0m\x1B[?25h\x1B[1;1H");
     render->flip({0, 0, 2, 2});
     EXPECT_EQ(written, "\x1B[?25l\x1B[0m\x1B[?25h\x1B[1;1H");
 };
 TEST_F(Render, IntegrationmultiCell){
-    core::c_surface&  surf = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface&  surf = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf, "#");
     core::c_multi_cell mc {"そ", {-1, -1}, {-1, -1}, 2};
-    int idx = settings.cells->set_multi_cell(surf.surface[0], mc);
-    settings.cells->set_multi_cell_idx(surf.surface[1], idx);
+    int idx = settings.cells.set_multi_cell(surf.surface[0], mc);
+    settings.cells.set_multi_cell_idx(surf.surface[1], idx);
     render->flip({0, 0, 2, 2});
     EXPECT_EQ(written, "\x1B[?25l\x1B[1;1Hそ\x1B[2;1H##\x1B[0m\x1B[?25h\x1B[1;1H");
 };
 TEST_F(Render, IntegrationmultiCellPartal){
-    core::c_surface&  surf = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface&  surf = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf, "#");
     core::c_multi_cell mc {"そ", {-1, -1}, {-1, -1}, 2};
-    int idx = settings.cells->set_multi_cell(surf.surface[0], mc);
-    settings.cells->set_multi_cell_idx(surf.surface[1], idx);
+    int idx = settings.cells.set_multi_cell(surf.surface[0], mc);
+    settings.cells.set_multi_cell_idx(surf.surface[1], idx);
 
-    settings.surfaces->add(settings, {2, 2}, "%", 1, {1, 0});
-    settings.surfaces->sort();
+    core::c_surface& surf2 = settings.surfaces.at(settings.surfaces.add({2, 2}, {1, 0}, 1));
+    fill_ch(settings, surf2, "%");
+    settings.surfaces.sort();
 
     render->flip({0, 0, 2, 2});
     EXPECT_EQ(written, "\x1B[?25l\x1B[1;1H %\x1B[2;1H#%\x1B[0m\x1B[?25h\x1B[1;1H");
 };
 TEST_F(Render, IntegrationmultiCellZeroWidth){
-    core::c_surface&  surf = settings.surfaces->add(settings, {2, 2}, "#", 0, {0, 0});
+    core::c_surface&  surf = settings.surfaces.at(settings.surfaces.add({2, 2}, {0, 0}, 0));
+    fill_ch(settings, surf, "#");
     core::c_multi_cell mc {"zerowidthstuff", {-1, -1}, {-1, -1}, 2};
-    int idx = settings.cells->set_multi_cell(surf.surface[0], mc);
+    int idx = settings.cells.set_multi_cell(surf.surface[0], mc);
     surf.surface[0].flags |= flags::ZERO_WIDTH | flags::DRAW_OVER;
-    settings.cells->set_multi_cell_idx(surf.surface[1], idx);
+    settings.cells.set_multi_cell_idx(surf.surface[1], idx);
     surf.surface[1].flags |= flags::ZERO_WIDTH | flags::DRAW_OVER;
 
-    settings.surfaces->sort();
+    settings.surfaces.sort();
 
     render->flip({0, 0, 2, 2});
     EXPECT_EQ(written, "\x1B[?25l\x1B[1;1Hzerowidthstuff  \x1B[2;1H##\x1B[0m\x1B[?25h\x1B[1;1H");

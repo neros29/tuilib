@@ -60,7 +60,7 @@ bool c_render_internals::cell_style_equal(const core::c_cell& cell1, const core:
 }
 void c_render_internals::generate_ansi(c_settings& settings, const core::c_cell& cell, core::c_cell& last_cell, std::string& m_buffer, context& cont){
     bool start = false;
-    if (last_cell.fg != cell.fg && !settings.cells->is_space(cell)){
+    if (last_cell.fg != cell.fg && !settings.cells.is_space(cell)){
         if (!start){
             m_buffer.append("\x1b[");
             start = true;
@@ -106,7 +106,7 @@ void c_render_internals::generate_ansi(c_settings& settings, const core::c_cell&
         m_buffer[m_buffer.size() - 1] = 'm'; // over write trailing semicolon to avoid parsing problems in some terminals.
     }
     if (cell.ch != 0){
-        m_buffer.append(settings.cells->get_ch(cell));
+        m_buffer.append(settings.cells.get_ch(cell));
     } else{
         m_buffer += " ";
     }
@@ -119,7 +119,7 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
             size_t i = y_offset + x;
             c_cell& newCell = screen[i];
             newCell.clear();
-            for (c_surface& surf: *settings.surfaces){ // surfs is sorted from highest z to lowest z
+            for (c_surface& surf: settings.surfaces){ // surfs is sorted from highest z to lowest z
                 if (!surf.visable){
                     continue;
                 }
@@ -138,15 +138,15 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
                         break;
                     }
                     newCell = currentCell;
-                    if (settings.cells->is_multi_cel(currentCell)){
-                        c_multi_cell& c = settings.cells->get_multi_cell(currentCell);
+                    if (settings.cells.is_multi_cel(currentCell)){
+                        c_multi_cell& c = settings.cells.get_multi_cell(currentCell);
                         c.surf_offset = surf.offset;
                     }
                     break;
                 }
-                if (newCell.ch == 0 && currentCell.ch != 0 && !settings.cells->is_space(currentCell)){
-                    if (settings.cells->is_multi_cel(currentCell)){
-                        c_multi_cell& c = settings.cells->get_multi_cell(currentCell);
+                if (newCell.ch == 0 && currentCell.ch != 0 && !settings.cells.is_space(currentCell)){
+                    if (settings.cells.is_multi_cel(currentCell)){
+                        c_multi_cell& c = settings.cells.get_multi_cell(currentCell);
                         c.surf_offset = surf.offset;
                     }
                     newCell.ch = currentCell.ch;
@@ -174,7 +174,7 @@ void c_render_internals::render(c_settings& settings, std::array<size_t, 2> size
                     break;
                 }
             }
-            if (settings.cells->is_multi_cel(newCell)){
+            if (settings.cells.is_multi_cel(newCell)){
                 if (multy_cell_count.find(newCell.ch) != multy_cell_count.end() && multy_cell_color[newCell.ch] == newCell.bg){
                     multy_cell_count[newCell.ch] += 1;
                 } else {
@@ -197,7 +197,7 @@ void c_render::m_end_frame(int x, int y){
     }
     move_cursor(x, y);
     charactersRenderd += m_buff.size();
-    m_settings.driver->write_func(m_buff);
+    m_settings.driver.write_func(m_buff);
 }
 void c_render::m_draw(int x, int y, const core::c_cell& cell){
     if (!(m_cursor_loc[0] == x && m_cursor_loc[1] == y)){ 
@@ -222,7 +222,7 @@ void c_render::m_initScreen(std::array<int, 4> rect){
 
     if (rect != m_draw_rect){
         c_cell cell;
-        m_settings.cells->set_ch(cell, m_defaultCh);
+        m_settings.cells.set_ch(cell, m_defaultCh);
         m_draw_rect = rect;
         m_size = {new_size[0] - new_offset[0], new_size[1] - new_offset[1]};
         m_screen.assign(m_size[0] * m_size[1], cell);
@@ -232,7 +232,7 @@ void c_render::m_initScreen(std::array<int, 4> rect){
 }
 void c_render::clear(){
     c_cell cell;
-    m_settings.cells->set_ch(cell, m_defaultCh);
+    m_settings.cells.set_ch(cell, m_defaultCh);
     m_screen.assign(m_size[0] * m_size[1], cell);
     for (size_t i = 0; i < m_screen.size(); i++){
         int y = i / m_size[0] + m_draw_rect[1];
@@ -247,13 +247,13 @@ void c_render::flip(std::array<int, 4> rect){
     render(m_settings, m_size, m_screen, m_multy_cell_count, m_multy_cell_color);
     m_setup_frame();
     c_cell empty_cell;
-    m_settings.cells->set_ch(empty_cell, m_defaultCh);
+    m_settings.cells.set_ch(empty_cell, m_defaultCh);
     for (size_t i = 0; i < m_screen.size(); i++){
         int y = i / m_size[0] + m_draw_rect[1];
         int x = i % m_size[0] + m_draw_rect[0];
-        if (m_screen[i] != m_lastScreen[i] || m_dirty || m_settings.cells->is_multi_cel(m_screen[i])){
-            if (m_settings.cells->is_multi_cel(m_screen[i])){
-                c_multi_cell& c = m_settings.cells->get_multi_cell(m_screen[i]);
+        if (m_screen[i] != m_lastScreen[i] || m_dirty || m_settings.cells.is_multi_cel(m_screen[i])){
+            if (m_settings.cells.is_multi_cel(m_screen[i])){
+                c_multi_cell& c = m_settings.cells.get_multi_cell(m_screen[i]);
                 int total = m_multy_cell_count[m_screen[i].ch];
                 empty_cell.clear();
                 empty_cell.bg = m_screen[i].bg;
@@ -262,7 +262,7 @@ void c_render::flip(std::array<int, 4> rect){
                 empty_cell.flags = m_screen[i].flags;
                 if ( total == -1){
                     if (m_screen[i].flags & ::flags::DRAW_OVER){
-                        m_settings.cells->set_ch(empty_cell, " ");
+                        m_settings.cells.set_ch(empty_cell, " ");
                         empty_cell.flags &= ~::flags::ZERO_WIDTH;
                         m_draw(x, y, empty_cell);
                     }
@@ -270,11 +270,11 @@ void c_render::flip(std::array<int, 4> rect){
                 } 
                 else {
                     if (total >= c.count){
-                        m_settings.cells->set_ch(empty_cell, c.data);
+                        m_settings.cells.set_ch(empty_cell, c.data);
                         m_multy_cell_count[m_screen[i].ch] = -1;
                     } 
                     else {
-                        m_settings.cells->set_ch(empty_cell, " ");
+                        m_settings.cells.set_ch(empty_cell, " ");
                         empty_cell.flags &= ~::flags::ZERO_WIDTH;
                     }
                     if (c.cords[0] == -1){
@@ -283,7 +283,7 @@ void c_render::flip(std::array<int, 4> rect){
                         m_draw(m_draw_rect[0] + c.cords[0] + c.surf_offset[0], m_draw_rect[1] +  c.cords[1] + c.surf_offset[1], empty_cell);
                     }
                     if (m_screen[i].flags & ::flags::ZERO_WIDTH){
-                        m_settings.cells->set_ch(empty_cell, ' ');
+                        m_settings.cells.set_ch(empty_cell, ' ');
                         empty_cell.flags &= ~::flags::ZERO_WIDTH;
                         m_draw(x, y, empty_cell);
                     }
