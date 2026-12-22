@@ -7,6 +7,11 @@
 #include <stdexcept>
 #include "tuilib_types.h"
 #include "../src/core/core.h"
+#if defined(__linux__) || defined(__unix__) || defined(__APPLE__)
+#include "../src/drivers/unix_driver_factory.h"
+#else
+#error "This dose not support Windows yet."
+#endif
 
 class Cell{
     int m_index = 0;
@@ -162,9 +167,10 @@ public:
     void draw_multi_cell(std::array<int, 2> top_l, std::array<int, 2> bottom_r, std::string_view str, int amount, std::array<int, 2> cords = {-1, -1}, uint16_t flags = ::flags::NONE);
 };
 
-class TuiLib{
+template <typename DRIVER_FACTORY>
+class T_TuiLib{
 private:
-    core::c_engine m_engine;
+    core::c_engine<DRIVER_FACTORY> m_engine;
     std::weak_ptr<core::c_settings> m_sets;
     inline std::shared_ptr<core::c_settings> m_settings(){
         if (auto sp = m_sets.lock()){
@@ -173,7 +179,7 @@ private:
         throw std::runtime_error{"Surface data does not exist."};
     }
 public:
-    TuiLib(std::array<int, 4> draw_rect = {-1, -1, -1, -1}, std::string input_str = "/dev/stdin", std::string ouput_str = "/dev/stdout", uint16_t engine_flags = engine_flags::NONE, uint16_t driver_flags = drivers::setup_flags::NORMAL):
+    T_TuiLib(std::array<int, 4> draw_rect = {-1, -1, -1, -1}, std::string input_str = "/dev/stdin", std::string ouput_str = "/dev/stdout", uint16_t engine_flags = engine_flags::NONE, uint16_t driver_flags = drivers::setup_flags::NORMAL):
         m_engine(input_str, ouput_str, draw_rect, engine_flags, driver_flags)
     {
         m_sets = m_engine.get_settings();
@@ -226,3 +232,4 @@ public:
         m_engine.set_draw_rect(draw_rect);
     }
 };
+using TuiLib = T_TuiLib<drivers::unix_driver_factory>;

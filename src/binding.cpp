@@ -3,7 +3,6 @@
 #include <pybind11/stl.h>
 #include <pybind11/functional.h>
 
-#include <array>
 #include <string>
 
 #include "../include/tuilib.h"

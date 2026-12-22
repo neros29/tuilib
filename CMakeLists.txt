@@ -37,16 +37,15 @@ add_custom_command(
 )
 # --- 1. Core Library (C++17) ---
 set(TUILIB_SOURCES
-    src/core/impl/c_cell.cpp
-    src/core/impl/c_engine.cpp
-    src/core/impl/c_event_bus.cpp
+    src/core/input_parser/impl/c_input_parser.cpp
+    src/core/event_bus/impl/c_event_bus.cpp
     src/core/render/impl/c_render.cpp
+    src/core/utils/impl/utils.cpp
     src/core/impl/c_surface.cpp
     src/core/impl/c_surfaces.cpp
-    src/core/input_parser/impl/c_input_parser.cpp
-    src/core/utils/impl/utils.cpp
+    src/core/impl/c_cell.cpp
+    src/drivers/impl/unix_driver_factory.cpp
     src/impl/surface.cpp
-    src/drivers/impl/driver.cpp
 )
 
 add_library(tuilib STATIC ${TUILIB_SOURCES})

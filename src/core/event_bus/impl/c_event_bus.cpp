@@ -1,5 +1,5 @@
-#include "../core.h"
-#include "../../../include/tuilib_types.h"
+#include "../../../../include/tuilib_types.h"
+#include "../c_event_bus.h"
 
 using namespace std;
 using namespace core;

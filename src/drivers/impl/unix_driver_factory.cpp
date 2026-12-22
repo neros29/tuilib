@@ -7,7 +7,11 @@
 #include <atomic>
 #include <signal.h>
 #include <vector>
-#include "../drivers.h"
+#include <poll.h>
+#include <sys/ioctl.h>
+#include <term.h>
+#include <fcntl.h>
+#include "../unix_driver_factory.h"
 #include "../../core/utils/logging.h"
 #include "../../core/utils/utils.h"
 
@@ -18,27 +22,27 @@ static void sig_hand( [[maybe_unused]] int sig){
     resize = true;
 }
 
-std::string default_driver_factory::m_poll_read(int timeout_ms){
+std::string unix_driver_factory::m_poll_read(int timeout_ms){
     struct pollfd pfd = {m_stdin_fd, POLLIN, 0};
     int code = poll(&pfd, 1, timeout_ms);
     if (code == -1){
         if (errno == EINTR){
             return "";
         } else {
-            logger::error("[default_driver_factory] Error: poll raised error " + std::to_string(errno) + ".");
+            logger::error("[unix_driver_factory] Error: poll raised error " + std::to_string(errno) + ".");
         }
     }
     else if (code == 0){
         return "";
     }
     if (!(pfd.revents & POLLIN)){
-        throw std::runtime_error{"[default_driver_factory] Error: poll raised error " + std::to_string(errno) + "."};
+        throw std::runtime_error{"[unix_driver_factory] Error: poll raised error " + std::to_string(errno) + "."};
     } else {
         return m_read();
     }
 };
 
-std::string default_driver_factory::m_read(){
+std::string unix_driver_factory::m_read(){
     char buff[1024];
     int buff_idx = read(m_stdin_fd, buff, 1024);
     if (buff_idx > 0){
@@ -47,14 +51,14 @@ std::string default_driver_factory::m_read(){
     return "";
 }
 
-bool default_driver_factory::m_was_resize(){
+bool unix_driver_factory::m_was_resize(){
     if (resize){
         resize = false;
         return true;
     }
     return false;
 }
-std::array<size_t, 2> default_driver_factory::m_get_size(){
+std::array<size_t, 2> unix_driver_factory::m_get_size(){
     struct winsize ws = {0,0,0,0};
     ioctl(m_stdin_fd, TIOCGWINSZ, &ws);
     float width = static_cast<float>(ws.ws_xpixel) / ws.ws_col;
@@ -70,7 +74,7 @@ static std::string m_getCap(const char* name){
         if (s == (char*)-1 || s == nullptr) return {};
         return std::string(s);
 }
-bool default_driver_factory::m_cheack_cap(std::string_view seqs, std::array<char, 2> expected){
+bool unix_driver_factory::m_cheack_cap(std::string_view seqs, std::array<char, 2> expected){
     std::vector<uint16_t> results;
     std::bitset<24> sep;
     m_write(seqs);
@@ -105,20 +109,20 @@ bool default_driver_factory::m_cheack_cap(std::string_view seqs, std::array<char
     }
     return false;
 }
-void default_driver_factory::m_decied(){
-    logger::debug("[default_driver_factory] Deciding terminal capability.");
+void unix_driver_factory::m_decied(){
+    logger::debug("[unix_driver_factory] Deciding terminal capability.");
     std::vector<uint16_t> results;
     if (m_d_context.setup_flag & setup_flags::KITTY_INPUT_DECIDE){
         if (m_cheack_cap("\x1b[?u", {'?', 'u'})){
-            logger::debug("[default_driver_factory] Kitty keyboard protocol supported.");
+            logger::debug("[unix_driver_factory] Kitty keyboard protocol supported.");
             m_d_context.setup_flag |= setup_flags::FORCE_KITTY_INPUT_1;
         } else {
             m_d_context.setup_flag |= ~setup_flags::FORCE_KITTY_INPUT_1;
-            logger::debug("[default_driver_factory] Kitty keyboard protocol not supported.");
+            logger::debug("[unix_driver_factory] Kitty keyboard protocol not supported.");
         }
     }
 }
-void default_driver_factory::m_setup() {
+void unix_driver_factory::m_setup() {
     tcgetattr(m_stdin_fd, &m_old);
     if (m_d_context.setup_flag & setup_flags::APPLICATION){
         m_write("\x1b[?1049h");
@@ -134,15 +138,15 @@ void default_driver_factory::m_setup() {
         // set to application cursor mode.
         int err = 0;
         if (setupterm(nullptr, m_stdout_fd, &err) != 0) {
-            logger::critical("[default_driver_factory] error in setupterm " + std::to_string(err));
-            throw std::runtime_error{"[default_driver_factory] error in setupterm " + std::to_string(err)};
+            logger::critical("[unix_driver_factory] error in setupterm " + std::to_string(err));
+            throw std::runtime_error{"[unix_driver_factory] error in setupterm " + std::to_string(err)};
         }
 
         std::string smkx = m_getCap("smkx");
         std::string rmkx = m_getCap("rmkx");
         if (!smkx.empty()) putp(const_cast<char*>(smkx.c_str()));
     } else {
-        logger::warn("[default_driver_factory] Not running standard terminal setup this may lead to strange behavior.");
+        logger::warn("[unix_driver_factory] Not running standard terminal setup this may lead to strange behavior.");
     }
     m_decied();
     // mouse input
@@ -154,7 +158,7 @@ void default_driver_factory::m_setup() {
     if (m_d_context.setup_flag & setup_flags::FORCE_KITTY_INPUT_1) m_write("\x1b[>1u");
 }
 
-void default_driver_factory::m_destory() {
+void unix_driver_factory::m_destory() {
     tcsetattr(m_stdin_fd, TCSANOW, &m_old);
     // reset from application cursor mode.
     const std::string rmkx = m_getCap("rmkx");
@@ -170,7 +174,7 @@ void default_driver_factory::m_destory() {
     if (m_d_context.setup_flag & setup_flags::APPLICATION) m_write("\x1b[?1049l"); // Exit application mode
 }
 
-void default_driver_factory::setup(){
+void unix_driver_factory::setup(){
     m_stdin_fd = open(m_stdin_path.c_str(), O_RDONLY);
     m_stdout_fd = open(m_stdout_path.c_str(), O_WRONLY);
 
@@ -185,7 +189,7 @@ void default_driver_factory::setup(){
 
     m_setup();
 }
-void default_driver_factory::m_write(std::string_view data){
+void unix_driver_factory::m_write(std::string_view data){
     size_t written = 0;
     while (written < data.size()){
         ssize_t results = write(m_stdout_fd, data.data() + written, data.size() - written);
@@ -202,16 +206,16 @@ void default_driver_factory::m_write(std::string_view data){
     }
 
 }
-void default_driver_factory::cleanup(){
+void unix_driver_factory::cleanup(){
     m_destory();
     close(m_stdin_fd);
     close(m_stdout_fd);
 }
-driver& default_driver_factory::build_context(){
+driver& unix_driver_factory::build_driver(){
     context.driver_opts.color_type = color_types::FULL;
     return context;
 }
-default_driver_factory::default_driver_factory(driver_contex d): 
+unix_driver_factory::unix_driver_factory(driver_contex d): 
     m_stdin_path(d.input_path), 
     m_stdout_path(d.ouput_path),
     context{
@@ -225,6 +229,6 @@ default_driver_factory::default_driver_factory(driver_contex d):
     m_d_context(d)
 {
     setup();
-    logger::debug("[default_driver_factory] Exiting Constructor.");
+    logger::debug("[unix_driver_factory] Exiting Constructor.");
 }
 
