@@ -99,6 +99,12 @@ c_multi_cell& c_cells::get_multi_cell(const c_cell& cell){
 bool c_cells::is_multi_cel(const c_cell& cell) const{
     return cell.flags & ::flags::MULTI_CELL;
 }
+void c_cells::kill(){
+    m_multi_cells.clear();
+    m_multi_cells.shrink_to_fit();
+    m_long_strings.clear();
+    m_long_strings.shrink_to_fit();
+}
 
 void c_cell::clear(){
     ch = 0;

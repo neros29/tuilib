@@ -215,7 +215,7 @@ driver& unix_driver_factory::build_driver(){
     context.driver_opts.color_type = color_types::FULL;
     return context;
 }
-unix_driver_factory::unix_driver_factory(driver_contex d): 
+unix_driver_factory::unix_driver_factory(driver_context d): 
     m_stdin_path(d.input_path), 
     m_stdout_path(d.ouput_path),
     context{

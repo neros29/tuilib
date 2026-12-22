@@ -70,3 +70,11 @@ c_surfaces::SurfaceIterator c_surfaces::begin() {
 c_surfaces::SurfaceIterator c_surfaces::end() {
     return SurfaceIterator(&m_surfaces, m_sorted_surfaces.end());
 }
+void c_surfaces::kill(){
+    m_sorted_surfaces.clear();
+    m_sorted_surfaces.shrink_to_fit();
+    m_surfaces.clear();
+    m_surfaces.shrink_to_fit();
+    m_empty_slots.clear();
+    m_empty_slots.shrink_to_fit();
+}

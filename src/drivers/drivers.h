@@ -6,7 +6,7 @@
 #include "../../include/tuilib_types.h"
 
 namespace drivers {
-    struct driver_contex {
+    struct driver_context {
         uint16_t setup_flag = setup_flags::NORMAL;
         std::string input_path = "/dev/stdin";
         std::string ouput_path = "/dev/stdout";

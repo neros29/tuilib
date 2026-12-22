@@ -13,7 +13,7 @@ namespace drivers{
         int m_stdout_fd;
 
         driver context;
-        driver_contex m_d_context;
+        driver_context m_d_context;
 
         std::string m_poll_read(int timeout_ms);
         std::string m_read();
@@ -28,7 +28,7 @@ namespace drivers{
         ~unix_driver_factory(){
             cleanup();
         }
-        unix_driver_factory(driver_contex d);
+        unix_driver_factory(driver_context d);
         void setup();
         void cleanup();
         driver& build_driver();

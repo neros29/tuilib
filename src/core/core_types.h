@@ -6,6 +6,7 @@
 #include <vector>
 #include <functional>
 #include <deque>
+#include <memory>
 #include <inttypes.h>
 #include "../../include/tuilib_types.h"
 #include "../drivers/drivers.h"
@@ -55,6 +56,7 @@ namespace core {
         void set_multi_cell_idx(c_cell& cell, int idx);
         c_multi_cell& get_multi_cell(const c_cell& cell);
         bool is_multi_cel(const c_cell& cell) const;
+        void kill();
     };
 
     struct c_surface {
@@ -134,6 +136,7 @@ namespace core {
         c_surface_ptr add(std::array<size_t, 2> size, std::array<int, 2> offset, int z);
         void sort();
         size_t size();
+        void kill();
         SurfaceIterator begin();
         SurfaceIterator end();
     };
@@ -143,6 +146,51 @@ namespace core {
         c_cells& cells;
         uint16_t engine_flags;
         c_settings(drivers::driver& d, c_surfaces& s, c_cells& c, uint16_t ef): driver(d), surfaces(s), cells(c), engine_flags(ef){}
+    };
+    struct c_surface_context {
+        private:
+            c_surface_ptr m_ptr;
+            std::shared_ptr<c_surfaces> m_surfaces;
+            std::shared_ptr<c_cells> m_cells;
+        public:
+            c_surface_context(c_surface_ptr ptr, std::shared_ptr<c_surfaces> surfaces, std::shared_ptr<c_cells> cells): m_ptr(ptr), m_surfaces(surfaces), m_cells(cells){
+            }
+            const c_cells& get_cells() const{
+                return *m_cells;
+            }
+            c_cells& get_cells(){
+                return *m_cells;
+            }
+            bool is_valid() const{
+                return m_surfaces->is_valid(m_ptr);
+            }
+            const c_surface& get_surfs_safe() const {
+                return m_surfaces->at(m_ptr);
+            }
+            c_surface& get_surfs_safe() {
+                return m_surfaces->at(m_ptr);
+            }
+            void remove_self(){
+                m_surfaces->remove(m_ptr);
+            }
+            const c_surface& get_surfs_direct() const{
+                return (*m_surfaces)[m_ptr];
+            }
+            c_surface& get_surfs_direct(){
+                return (*m_surfaces)[m_ptr];
+            }
+            const c_surface& operator*() const{
+                return m_surfaces->at(m_ptr);
+            }
+            c_surface& operator*(){
+                return m_surfaces->at(m_ptr);
+            }
+            const c_surface* operator->() const{
+                return &m_surfaces->at(m_ptr);
+            }
+            c_surface* operator->(){
+                return &m_surfaces->at(m_ptr);
+            }
     };
     struct c_events{
         std::array<int, 2> mouse_cords = {-1, -1};

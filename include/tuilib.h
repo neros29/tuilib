@@ -15,36 +15,33 @@
 
 class Cell{
     int m_index = 0;
-    core::c_surface_ptr m_surf_ptr;
-    std::weak_ptr<core::c_settings> m_setts;
-    inline std::shared_ptr<core::c_settings> m_settings(){
-        return m_setts.lock();
-    }
-    inline std::shared_ptr<const core::c_settings> m_settings() const{
-        return m_setts.lock();
-    }
+    core::c_surface_context m_surfaces;
+
     inline core::c_surface& m_surf(){
-        core::c_surface& surf = m_settings()->surfaces[m_surf_ptr];
-        return surf;
+        return m_surfaces.get_surfs_direct();
     }
-    inline const core::c_surface& m_surface() const{
-        const core::c_surface& surf = m_settings()->surfaces[m_surf_ptr];
-        return surf;
+    inline const core::c_surface& m_surf() const{
+        return m_surfaces.get_surfs_direct();
     }
     inline core::c_cell& m_cell(){
         return m_surf().surface[m_index];
     }
     inline const core::c_cell& m_cell() const{
-        return m_surface().surface[m_index];
+        return m_surf().surface[m_index];
+    }
+    inline void set_dirty(){
+        m_surf().m_dirty = true;
+    }
+    inline const core::c_cells& m_cells() const{
+        return m_surfaces.get_cells();
+    }
+    inline core::c_cells& m_cells(){
+        return m_surfaces.get_cells();
     }
 
-    inline void set_dirty(){
-        core::c_surface& surf = m_settings()->surfaces[m_surf_ptr];
-        surf.m_dirty = true;
-    }
 
 public:
-    Cell(core::c_surface_ptr surf, std::weak_ptr<core::c_settings> settings, int index): m_index(index), m_surf_ptr(surf), m_setts(settings){}
+    Cell(core::c_surface_context surf): m_surfaces(surf){}
 
     void set_fg(std::array<uint8_t, 4> color){
         m_cell().fg = color;
@@ -72,7 +69,7 @@ public:
         set_dirty();
     }
     void set_ch(std::string chi){
-        m_settings()->cells.set_ch(m_cell(), chi);
+        m_cells().set_ch(m_cell(), chi);
         set_dirty();
     }
     void set_style(uint16_t style){
@@ -88,7 +85,7 @@ public:
         m_cell().flags |= flags;
     }
     std::string get_ch() const{
-        return m_settings()->cells.get_ch(m_cell());
+        return m_cells().get_ch(m_cell());
     }
     std::array<uint8_t, 4> get_fg() const{
         return m_cell().fg;
@@ -103,32 +100,36 @@ public:
 
 class Surface{
 private:
-    std::weak_ptr<core::c_settings> m_setts;
-    core::c_surface_ptr m_surf_ptr;
-
+    core::c_surface_context m_surface;
     Cell m_cell;
-
-    inline std::shared_ptr<core::c_settings> m_settings(){
-        if (auto sp = m_setts.lock()){
-            return sp;
-        }
-        throw std::runtime_error{"Surface data does not exist."};
-    }
-    inline std::shared_ptr<const core::c_settings> m_settings() const{
-        if (auto sp = m_setts.lock()){
-            return sp;
-        }
-        throw std::runtime_error{"Surface data does not exist."};
-    }
+    
     inline core::c_surface& m_surf(){
-        return m_settings()->surfaces.at(m_surf_ptr);
-    };
+        return m_surface.get_surfs_safe();
+    }
     inline const core::c_surface& m_surf() const{
-        return m_settings()->surfaces.at(m_surf_ptr);
-    };
+        return m_surface.get_surfs_safe();
+    }
+    inline const core::c_surface& m_surf_fast() const{
+        return m_surface.get_surfs_safe();
+    }
+    inline core::c_surface& m_surf_fast() {
+        return m_surface.get_surfs_direct();
+    }
+    inline void m_cheack_surf() const{
+        if (!m_surface.is_valid()){
+            throw std::out_of_range{"[c_surfaces] Surface pointer is invalid."};
+        }
+    }
+    inline const core::c_cells& m_cells() const{
+        return m_surface.get_cells();
+    }
+    inline core::c_cells& m_cells(){
+        return m_surface.get_cells();
+    }
+
 public:
     int id;
-    Surface(core::c_surface_ptr surf_ptr, std::weak_ptr<core::c_settings> setts);
+    Surface(core::c_surface_context surf);
     ~Surface();
 
     Cell& operator[](int x);
@@ -159,7 +160,7 @@ public:
     void extend_size(std::string direction, int amount);
 
     void remove_self(){
-        m_settings()->surfaces.remove(m_surf_ptr);
+        m_surface.remove_self();
     }
 
     std::array<int, 2> get_size() const; 
@@ -201,7 +202,7 @@ public:
      * @return the newly created Surface object.
      */
     Surface add_surface(std::array<int, 2> size, std::array<int, 2> offset, int z = -1){
-        return Surface(m_engine.add_surface({static_cast<size_t>(std::max(0, size[0])), static_cast<size_t>(std::max(0, size[1]))}, offset, z), m_sets);
+        return Surface(m_engine.add_surface({static_cast<size_t>(std::max(0, size[0])), static_cast<size_t>(std::max(0, size[1]))}, offset, z));
     }
     void remove_surface(int id){
         m_settings()->surfaces.remove(id);
