@@ -433,7 +433,7 @@ private:
     core::c_input_parser input_parser;
 public:
     std::string to_read;
-    int timed_out;
+    int timed_out = -1;
     InputIntegration(): settings(driver, surfs, cells, 0), input_parser(settings){
         driver.poll_read_func = [this](int timeout_ms){timed_out = timeout_ms;return to_read;};
     }

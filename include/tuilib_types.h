@@ -89,6 +89,8 @@ namespace std {
             case static_cast<Key>(id): return text;
 #include "../data/unique_keys.def"
 #undef U_KEY
+            default:
+                return "NONE";
         }
         return "NONE";
     }

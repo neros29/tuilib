@@ -2,6 +2,7 @@
 .cache/
 build/
 data/
+stubs/
 logs/
 *__pycache__*
 perf*
